@@ -186,6 +186,49 @@ const sections = <String, List<Zikr>>{
     Zikr('الْحَمْدُ لِلَّهِ', 33),
     Zikr('اللَّهُ أَكْبَرُ', 34),
   ],
+  'أذكار الاستيقاظ من النوم': [
+    Zikr('الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ', 1),
+  ],
+  'دعاء لبس الثوب': [
+    Zikr('الْحَمْدُ لِلَّهِ الَّذِي كَسَانِي هَذَا وَرَزَقَنِيهِ مِنْ غَيْرِ حَوْلٍ مِنِّي وَلَا قُوَّةٍ', 1),
+  ],
+  'أذكار الخلاء': [
+    Zikr('بِسْمِ اللَّهِ، اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْخُبُثِ وَالْخَبَائِثِ', 1),
+    Zikr('غُفْرَانَكَ', 1),
+  ],
+  'أذكار الوضوء': [
+    Zikr('بِسْمِ اللَّهِ', 1),
+    Zikr('أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ', 1),
+  ],
+  'أذكار المنزل': [
+    Zikr('بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', 1),
+    Zikr('بِسْمِ اللَّهِ وَلَجْنَا، وَبِسْمِ اللَّهِ خَرَجْنَا، وَعَلَى رَبِّنَا تَوَكَّلْنَا', 1),
+  ],
+  'أذكار المسجد': [
+    Zikr('اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ', 1),
+    Zikr('اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنْ فَضْلِكَ', 1),
+  ],
+  'أذكار الأذان': [
+    Zikr('يُرَدِّدُ مِثْلَ مَا يَقُولُ الْمُؤَذِّنُ', 1),
+    Zikr('اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ وَالصَّلَاةِ الْقَائِمَةِ، آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ، وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ', 1),
+  ],
+  'أذكار الطعام': [
+    Zikr('بِسْمِ اللَّهِ', 1),
+    Zikr('الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنِي هَذَا وَرَزَقَنِيهِ مِنْ غَيْرِ حَوْلٍ مِنِّي وَلَا قُوَّةٍ', 1),
+  ],
+  'دعاء السفر': [
+    Zikr('سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ، وَإِنَّا إِلَىٰ رَبِّنَا لَمُنْقَلِبُونَ', 1),
+  ],
+  'دعاء الكرب والهم': [
+    Zikr('لَا إِلَٰهَ إِلَّا اللَّهُ الْعَظِيمُ الْحَلِيمُ، لَا إِلَٰهَ إِلَّا اللَّهُ رَبُّ الْعَرْشِ الْعَظِيمِ، لَا إِلَٰهَ إِلَّا اللَّهُ رَبُّ السَّمَاوَاتِ وَرَبُّ الْأَرْضِ وَرَبُّ الْعَرْشِ الْكَرِيمِ', 1),
+    Zikr('اللَّهُمَّ رَحْمَتَكَ أَرْجُو فَلَا تَكِلْنِي إِلَىٰ نَفْسِي طَرْفَةَ عَيْنٍ، وَأَصْلِحْ لِي شَأْنِي كُلَّهُ، لَا إِلَٰهَ إِلَّا أَنْتَ', 3),
+  ],
+  'تسابيح عظيمة': [
+    Zikr('سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ', 10),
+    Zikr('لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', 10),
+    Zikr('لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ', 10),
+    Zikr('سُبْحَانَ اللَّهِ وَالْحَمْدُ لِلَّهِ وَلَا إِلَٰهَ إِلَّا اللَّهُ وَاللَّهُ أَكْبَرُ', 10),
+  ],
   'أدعية متنوعة': [
     Zikr('رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ', 1),
     Zikr('رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي', 1),
@@ -525,6 +568,7 @@ class Home extends StatelessWidget {
       ('أذكار المساء', Icons.nights_stay_rounded, const Color(0xFF6C63D9), const Adhkar('أذكار المساء')),
       ('بعد الصلاة', Icons.mosque_rounded, green, const Adhkar('أذكار بعد الصلاة')),
       ('أذكار النوم', Icons.bedtime_rounded, const Color(0xFF3F7BD6), const Adhkar('أذكار النوم')),
+      ('كل الأذكار', Icons.list_alt_rounded, const Color(0xFF2E9E6B), const Cats()),
       ('المصحف', Icons.menu_book_rounded, const Color(0xFFB8860B), const SurahList()),
       ('مواقيت الصلاة', Icons.access_time_filled_rounded, const Color(0xFFD9534F), const PrayerPage()),
       ('القبلة', Icons.explore_rounded, const Color(0xFF16A085), const QiblaPage()),
@@ -676,7 +720,7 @@ class SurahList extends StatelessWidget {
   const SurahList({super.key});
   @override
   Widget build(BuildContext context) {
-    final last = S.i.n('lastSurah', 0);
+    final last = S.i.n('lastPage', 0);
     return pg(
       context,
       'المصحف',
@@ -689,8 +733,8 @@ class SurahList extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 10),
               child: G(
                 color: gold.withOpacity(.25),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SurahPage(last))),
-                child: Text('متابعة القراءة: سورة ${quran.getSurahNameArabic(last)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MushafPage(last))),
+                child: Text('متابعة القراءة: صفحة $last', textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               ),
             );
           }
@@ -699,7 +743,7 @@ class SurahList extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 10),
             child: G(
               pad: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SurahPage(n))),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MushafPage(quran.getPageNumber(n, 1)))),
               child: Row(children: [
                 CircleAvatar(backgroundColor: gold.withOpacity(.25), child: Text('$n')),
                 const SizedBox(width: 14),
@@ -714,23 +758,123 @@ class SurahList extends StatelessWidget {
   }
 }
 
-class SurahPage extends StatelessWidget {
-  final int n;
-  const SurahPage(this.n, {super.key});
+class MushafPage extends StatefulWidget {
+  final int page;
+  const MushafPage(this.page, {super.key});
   @override
-  Widget build(BuildContext context) {
-    S.i.p.setInt('lastSurah', n);
-    final txt = StringBuffer();
-    for (var v = 1; v <= quran.getVerseCount(n); v++) {
-      txt.write('${quran.getVerse(n, v, verseEndSymbol: true)} ');
+  State<MushafPage> createState() => _MPS();
+}
+
+class _MPS extends State<MushafPage> {
+  late final pc = PageController(initialPage: widget.page - 1);
+  late int cur = widget.page;
+  @override
+  void initState() {
+    super.initState();
+    S.i.p.setInt('lastPage', cur);
+  }
+
+  @override
+  void dispose() {
+    pc.dispose();
+    super.dispose();
+  }
+
+  Widget one(int pg) {
+    final fs = S.i.f('fs', 22) + 2;
+    final kids = <Widget>[];
+    for (final d in quran.getPageData(pg)) {
+      final s = d['surah'] as int, a = d['start'] as int, b = d['end'] as int;
+      if (a == 1) {
+        kids.add(Container(
+            width: double.infinity,
+            margin: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(border: Border.all(color: gold), borderRadius: BorderRadius.circular(14), color: gold.withOpacity(.12)),
+            child: Text('سورة ${quran.getSurahNameArabic(s)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, color: gold, fontWeight: FontWeight.bold))));
+        if (s != 1 && s != 9) {
+          kids.add(const Text('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, height: 2)));
+        }
+      }
+      final sb = StringBuffer();
+      for (var v = a; v <= b; v++) {
+        sb.write('${quran.getVerse(s, v, verseEndSymbol: true)} ');
+      }
+      kids.add(Text(sb.toString(), textAlign: TextAlign.justify, style: TextStyle(fontSize: fs, height: 2.3)));
     }
+    return ListView(padding: const EdgeInsets.all(14), children: [
+      G(child: Column(children: kids)),
+      const SizedBox(height: 8),
+      Text('$pg', textAlign: TextAlign.center, style: const TextStyle(color: gold, fontSize: 18)),
+    ]);
+  }
+
+  Future<void> goTo() async {
+    final ctl = TextEditingController();
+    final v = await showDialog<String>(
+        context: context,
+        builder: (c) => AlertDialog(
+              title: const Text('اذهب إلى صفحة (1 - 604)'),
+              content: TextField(controller: ctl, keyboardType: TextInputType.number),
+              actions: [TextButton(onPressed: () => Navigator.pop(c, ctl.text), child: const Text('اذهب'))],
+            ));
+    final n = int.tryParse(v ?? '');
+    if (n != null && n >= 1 && n <= 604) pc.jumpToPage(n - 1);
+  }
+
+  @override
+  Widget build(BuildContext c) => pg(
+        c,
+        'صفحة $cur',
+        PageView.builder(
+          controller: pc,
+          itemCount: 604,
+          onPageChanged: (i) {
+            setState(() => cur = i + 1);
+            S.i.p.setInt('lastPage', i + 1);
+          },
+          itemBuilder: (_, i) => one(i + 1),
+        ),
+        a: [IconButton(icon: const Icon(Icons.search_rounded), onPressed: goTo)],
+      );
+}
+
+class Cats extends StatefulWidget {
+  const Cats({super.key});
+  @override
+  State<Cats> createState() => _CatsS();
+}
+
+class _CatsS extends State<Cats> {
+  String q = '';
+  @override
+  Widget build(BuildContext c) {
+    final ks = sections.keys.where((k) => k.contains(q)).toList();
     return pg(
-      context,
-      'سورة ${quran.getSurahNameArabic(n)}',
-      ListView(padding: const EdgeInsets.all(16), children: [
-        if (n != 1 && n != 9)
-          const Text('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', textAlign: TextAlign.center, style: TextStyle(fontSize: 26, color: gold, height: 2.2)),
-        G(child: Text(txt.toString(), textAlign: TextAlign.justify, style: TextStyle(fontSize: S.i.f('fs', 22) + 4, height: 2.4))),
+      c,
+      'الأذكار',
+      Column(children: [
+        Padding(
+            padding: const EdgeInsets.all(12),
+            child: TextField(
+                onChanged: (v) => setState(() => q = v),
+                decoration: InputDecoration(hintText: 'ابحث...', prefixIcon: const Icon(Icons.search), filled: true, border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none)))),
+        Expanded(
+            child: ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                itemCount: ks.length,
+                itemBuilder: (_, i) => Fx(
+                    i < 8 ? i : 0,
+                    Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: G(
+                            onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => Adhkar(ks[i]))),
+                            child: Row(children: [
+                              CircleAvatar(backgroundColor: gold.withOpacity(.2), child: Text('${i + 1}')),
+                              const SizedBox(width: 12),
+                              Expanded(child: Text(ks[i], style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
+                              Text('${sections[ks[i]]!.length}', style: const TextStyle(color: gold)),
+                            ])))))),
       ]),
     );
   }
