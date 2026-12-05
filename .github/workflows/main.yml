@@ -108,12 +108,42 @@ jobs:
               s = s.replace('compileOptions {', 'compileOptions {\n        coreLibraryDesugaringEnabled true', 1)
               s += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
           open(g, 'w').write(s)
+          KT = '''
+          subprojects {
+              val bump = Action<Project> {
+                  if (name != "app") {
+                      try {
+                          val ext = extensions.findByName("android")
+                          if (ext != null) {
+                              val m = ext.javaClass.methods.firstOrNull { it.name == "setCompileSdk" && it.parameterCount == 1 }
+                                  ?: ext.javaClass.methods.firstOrNull { it.name == "compileSdkVersion" && it.parameterTypes.firstOrNull() == Int::class.javaPrimitiveType }
+                              if (m != null) { m.isAccessible = true; m.invoke(ext, 36) }
+                          }
+                      } catch (e: Throwable) { println("compileSdk bump skipped for " + name + ": " + e) }
+                  }
+              }
+              if (state.executed) bump.execute(this) else afterEvaluate(bump)
+              tasks.configureEach {
+                  if (name.startsWith("lintVital")) enabled = false
+              }
+          }
+          '''
+          GR = '''
+          subprojects {
+              def bump = { p ->
+                  if (p.name != 'app' && p.extensions.findByName('android') != null) {
+                      try { p.android.compileSdkVersion 36 } catch (Throwable t) { println "skip ${p.name}: $t" }
+                  }
+              }
+              if (state.executed) { bump(project) } else { afterEvaluate { bump(it) } }
+              tasks.configureEach { t -> if (t.name.startsWith('lintVital')) t.enabled = false }
+          }
+          '''
           r = 'android/build.gradle.kts'
           if os.path.exists(r):
-              open(r, 'a').write('\nsubprojects {\n    tasks.configureEach {\n        if (name.startsWith("lintVital")) enabled = false\n    }\n}\n')
+              open(r, 'a').write(KT)
           else:
-              r = 'android/build.gradle'
-              open(r, 'a').write("\nsubprojects {\n    tasks.configureEach { t ->\n        if (t.name.startsWith('lintVital')) t.enabled = false\n    }\n}\n")
+              open('android/build.gradle', 'a').write(GR)
           PY
 
       - name: Build release APK
