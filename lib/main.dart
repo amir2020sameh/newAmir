@@ -1,1 +1,952 @@
+import 'dart:io';
+import 'dart:math' as m;
+import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:adhan/adhan.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_compass/flutter_compass.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:audioplayers/audioplayers.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:quran/quran.dart' as quran;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/data/latest.dart' as tzd;
+import 'package:timezone/timezone.dart' as tz;
 
+const gold = Color(0xFFD4AF37);
+const green = Color(0xFF0F7A5F);
+
+// ================= الإعدادات =================
+class S extends ChangeNotifier {
+  static final i = S();
+  late SharedPreferences p;
+  bool b(String k, bool d) => p.getBool(k) ?? d;
+  int n(String k, int d) => p.getInt(k) ?? d;
+  double f(String k, double d) => p.getDouble(k) ?? d;
+  void set(String k, Object v) {
+    if (v is bool) p.setBool(k, v);
+    if (v is int) p.setInt(k, v);
+    if (v is double) p.setDouble(k, v);
+    if (v is String) p.setString(k, v);
+    notifyListeners();
+  }
+}
+
+final methods = <String, CalculationMethod>{
+  'الهيئة المصرية': CalculationMethod.egyptian,
+  'رابطة العالم الإسلامي': CalculationMethod.muslim_world_league,
+  'أم القرى': CalculationMethod.umm_al_qura,
+  'كراتشي': CalculationMethod.karachi,
+  'أمريكا الشمالية': CalculationMethod.north_america,
+};
+
+PrayerTimes timesFor(Coordinates c, DateTime d) => PrayerTimes(
+    c, DateComponents.from(d), methods.values.elementAt(S.i.n('method', 0)).getParameters());
+
+Future<Coordinates> coords() async {
+  var p = await Geolocator.checkPermission();
+  if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
+  if (p == LocationPermission.denied || p == LocationPermission.deniedForever) {
+    throw 'فعّل إذن الموقع من إعدادات الهاتف';
+  }
+  final x = await Geolocator.getCurrentPosition();
+  S.i.p.setDouble('lat', x.latitude);
+  S.i.p.setDouble('lng', x.longitude);
+  reschedule();
+  return Coordinates(x.latitude, x.longitude);
+}
+
+// ================= الإشعارات =================
+final np = FlutterLocalNotificationsPlugin();
+
+Future<void> initNotif() async {
+  tzd.initializeTimeZones();
+  await np.initialize(const InitializationSettings(
+      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      iOS: DarwinInitializationSettings()));
+  await np
+      .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+      ?.requestNotificationsPermission();
+}
+
+@pragma('vm:entry-point')
+Future<void> adhanAlarm() async {
+  final p = await SharedPreferences.getInstance();
+  await p.reload();
+  final s = p.getString('adhanSound') ?? '';
+  if (!s.startsWith('file:') || !File(s.substring(5)).existsSync()) return;
+  final pl = AudioPlayer();
+  await pl.setAudioContext(AudioContext(
+      android: const AudioContextAndroid(
+          usageType: AndroidUsageType.alarm, contentType: AndroidContentType.music, audioFocus: AndroidAudioFocus.gain)));
+  await pl.play(DeviceFileSource(s.substring(5)));
+  await pl.onPlayerComplete.first.timeout(const Duration(minutes: 8), onTimeout: () {});
+  await pl.dispose();
+}
+
+Future<void> reschedule() async {
+  final s = S.i, now = DateTime.now();
+  const nd = NotificationDetails(
+      android: AndroidNotificationDetails('azkar', 'التذكيرات',
+          importance: Importance.high, priority: Priority.high));
+  await np.cancelAll();
+  for (var i = 0; i < 70; i++) {
+    await AndroidAlarmManager.cancel(5000 + i);
+  }
+  Future<void> at(int id, String t, String b, DateTime w, [NotificationDetails? det]) async {
+    if (!w.isAfter(now)) return;
+    await np.zonedSchedule(id, t, b, tz.TZDateTime.from(w, tz.UTC), det ?? nd,
+        uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle);
+  }
+
+  final lat = s.p.getDouble('lat'), lng = s.p.getDouble('lng');
+  final snd = s.p.getString('adhanSound') ?? '';
+  final ad = NotificationDetails(
+      android: AndroidNotificationDetails(snd.startsWith('file:') ? 'adhan_silent' : snd.isEmpty ? 'adhan' : 'adhan_$snd', 'الأذان',
+          importance: Importance.max,
+          priority: Priority.max,
+          playSound: !snd.startsWith('file:'),
+          sound: snd.isEmpty || snd.startsWith('file:') ? null : RawResourceAndroidNotificationSound(snd),
+          audioAttributesUsage: AudioAttributesUsage.alarm));
+  for (var d = 0; d < 7; d++) {
+    final day = DateTime(now.year, now.month, now.day + d);
+    if (s.b('morning', true)) {
+      await at(1000 + d * 2, 'أذكار الصباح', 'حان وقت أذكار الصباح ☀️', day.add(Duration(minutes: s.n('mTime', 360))));
+    }
+    if (s.b('evening', true)) {
+      await at(1001 + d * 2, 'أذكار المساء', 'حان وقت أذكار المساء 🌙', day.add(Duration(minutes: s.n('eTime', 1020))));
+    }
+    if (s.b('adhan', true) && lat != null && lng != null) {
+      final t = timesFor(Coordinates(lat, lng), day);
+      final l = {'الفجر': t.fajr, 'الظهر': t.dhuhr, 'العصر': t.asr, 'المغرب': t.maghrib, 'العشاء': t.isha};
+      var k = 0;
+      for (final e in l.entries) {
+        final w = e.value.toLocal();
+        if (snd.startsWith('file:') && w.isAfter(now)) {
+          await AndroidAlarmManager.oneShotAt(w, 5000 + d * 10 + k, adhanAlarm,
+              exact: true, wakeup: true, allowWhileIdle: true, rescheduleOnReboot: true);
+        }
+        await at(d * 10 + k++, 'حان الآن موعد أذان ${e.key}', 'حيّ على الصلاة', w, ad);
+      }
+    }
+  }
+}
+
+// ================= البيانات =================
+class Zikr {
+  final String text;
+  final int count;
+  const Zikr(this.text, this.count);
+}
+
+const ayat =
+    'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ';
+const mu = 'قُلْ هُوَ اللَّهُ أَحَدٌ، قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ، قُلْ أَعُوذُ بِرَبِّ النَّاسِ';
+
+const common = [
+  Zikr(ayat, 1),
+  Zikr(mu, 3),
+  Zikr('بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ', 3),
+  Zikr('رَضِيتُ بِاللَّهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ ﷺ نَبِيًّا', 3),
+  Zikr('حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ', 7),
+  Zikr('اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ', 1),
+  Zikr('سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', 100),
+  Zikr('أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ', 100),
+  Zikr('اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ', 10),
+];
+
+const sections = <String, List<Zikr>>{
+  'أذكار الصباح': [
+    Zikr('أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ', 1),
+    Zikr('اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ', 1),
+    ...common,
+  ],
+  'أذكار المساء': [
+    Zikr('أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ', 1),
+    Zikr('اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ', 1),
+    ...common,
+  ],
+  'أذكار بعد الصلاة': [
+    Zikr('أَسْتَغْفِرُ اللَّهَ', 3),
+    Zikr('اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ، تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ', 1),
+    Zikr('سُبْحَانَ اللَّهِ', 33),
+    Zikr('الْحَمْدُ لِلَّهِ', 33),
+    Zikr('اللَّهُ أَكْبَرُ', 33),
+    Zikr('لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ', 1),
+    Zikr(ayat, 1),
+  ],
+  'أذكار النوم': [
+    Zikr(ayat, 1),
+    Zikr(mu, 3),
+    Zikr('بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا', 1),
+    Zikr('سُبْحَانَ اللَّهِ', 33),
+    Zikr('الْحَمْدُ لِلَّهِ', 33),
+    Zikr('اللَّهُ أَكْبَرُ', 34),
+  ],
+  'أدعية متنوعة': [
+    Zikr('رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ', 1),
+    Zikr('رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي', 1),
+    Zikr('اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ', 1),
+    Zikr('لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ', 1),
+    Zikr('اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ وَالْعَجْزِ وَالْكَسَلِ وَالْبُخْلِ وَالْجُبْنِ وَضَلَعِ الدَّيْنِ وَغَلَبَةِ الرِّجَالِ', 1),
+    Zikr('يَا مُقَلِّبَ الْقُلُوبِ ثَبِّتْ قَلْبِي عَلَى دِينِكَ', 1),
+  ],
+};
+
+final names =
+    'الله،الرحمن،الرحيم،الملك،القدوس،السلام،المؤمن،المهيمن،العزيز،الجبار،المتكبر،الخالق،البارئ،المصور،الغفار،القهار،الوهاب،الرزاق،الفتاح،العليم،القابض،الباسط،الخافض،الرافع،المعز،المذل،السميع،البصير،الحكم،العدل،اللطيف،الخبير،الحليم،العظيم،الغفور،الشكور،العلي،الكبير،الحفيظ،المقيت،الحسيب،الجليل،الكريم،الرقيب،المجيب،الواسع،الحكيم،الودود،المجيد،الباعث،الشهيد،الحق،الوكيل،القوي،المتين،الولي،الحميد،المحصي،المبدئ،المعيد،المحيي،المميت،الحي،القيوم،الواجد،الماجد،الواحد،الأحد،الصمد،القادر،المقتدر،المقدم،المؤخر،الأول،الآخر،الظاهر،الباطن،الوالي،المتعالي،البر،التواب،المنتقم،العفو،الرؤوف،مالك الملك،ذو الجلال والإكرام،المقسط،الجامع،الغني،المغني،المانع،الضار،النافع،النور،الهادي،البديع،الباقي،الوارث،الرشيد،الصبور'
+        .split('،');
+
+// ================= التطبيق والتصميم =================
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  S.i.p = await SharedPreferences.getInstance();
+  await AndroidAlarmManager.initialize();
+  await initNotif();
+  reschedule();
+  runApp(const App());
+}
+
+class App extends StatelessWidget {
+  const App({super.key});
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: S.i,
+        builder: (_, __) => MaterialApp(
+          title: 'مسلم',
+          debugShowCheckedModeBanner: false,
+          themeMode: S.i.b('dark', true) ? ThemeMode.dark : ThemeMode.light,
+          theme: ThemeData(colorSchemeSeed: green, useMaterial3: true, pageTransitionsTheme: pt),
+          darkTheme: ThemeData(colorSchemeSeed: green, brightness: Brightness.dark, useMaterial3: true, pageTransitionsTheme: pt),
+          builder: (c, w) => Directionality(textDirection: TextDirection.rtl, child: w!),
+          home: const Home(),
+        ),
+      );
+}
+
+bool dk(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
+
+Widget pg(BuildContext c, String t, Widget b, {List<Widget> a = const []}) => Stack(children: [
+      const Positioned.fill(child: Bg()),
+      Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            centerTitle: true,
+            title: Text(t, style: const TextStyle(fontWeight: FontWeight.bold)),
+            actions: a),
+        body: SafeArea(child: b),
+      ),
+    ]);
+
+const pt = PageTransitionsTheme(builders: {TargetPlatform.android: FadeScale(), TargetPlatform.iOS: FadeScale()});
+
+class FadeScale extends PageTransitionsBuilder {
+  const FadeScale();
+  @override
+  Widget buildTransitions<T>(PageRoute<T> r, BuildContext c, Animation<double> a, Animation<double> s, Widget child) {
+    final cv = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
+    return FadeTransition(
+        opacity: cv,
+        child: SlideTransition(
+            position: Tween(begin: const Offset(0, .06), end: Offset.zero).animate(cv),
+            child: ScaleTransition(scale: Tween(begin: .96, end: 1.0).animate(cv), child: child)));
+  }
+}
+
+class Bg extends StatefulWidget {
+  const Bg({super.key});
+  @override
+  State<Bg> createState() => _BgS();
+}
+
+class _BgS extends State<Bg> with SingleTickerProviderStateMixin {
+  late final ac = AnimationController(vsync: this, duration: const Duration(seconds: 12))..repeat(reverse: true);
+  @override
+  void dispose() {
+    ac.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext c) {
+    final d = dk(c);
+    return AnimatedBuilder(
+        animation: ac,
+        builder: (_, __) => Container(
+            decoration: BoxDecoration(
+                gradient: LinearGradient(
+                    begin: Alignment.lerp(Alignment.topLeft, Alignment.topRight, ac.value)!,
+                    end: Alignment.lerp(Alignment.bottomRight, Alignment.bottomLeft, ac.value)!,
+                    colors: d
+                        ? const [Color(0xFF04201B), Color(0xFF0B4538), Color(0xFF062B24)]
+                        : const [Color(0xFFF1FAF6), Color(0xFFCFE9DF), Color(0xFFE6F5EE)])),
+            child: const RepaintBoundary(child: CustomPaint(painter: Pat(), size: Size.infinite))));
+  }
+}
+
+class Pat extends CustomPainter {
+  const Pat();
+  @override
+  void paint(Canvas cv, Size s) {
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..color = gold.withOpacity(.07);
+    for (var x = 0.0; x < s.width + 64; x += 64) {
+      for (var y = 0.0; y < s.height + 64; y += 64) {
+        cv.save();
+        cv.translate(x, y);
+        cv.drawRect(Rect.fromCenter(center: Offset.zero, width: 34, height: 34), p);
+        cv.rotate(m.pi / 4);
+        cv.drawRect(Rect.fromCenter(center: Offset.zero, width: 34, height: 34), p);
+        cv.restore();
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_) => false;
+}
+
+class Fx extends StatelessWidget {
+  final int i;
+  final Widget child;
+  const Fx(this.i, this.child, {super.key});
+  @override
+  Widget build(BuildContext c) => TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: 450 + i * 80),
+      curve: Curves.easeOutCubic,
+      builder: (_, v, ch) => Opacity(opacity: v, child: Transform.translate(offset: Offset(0, 28 * (1 - v)), child: ch)),
+      child: child);
+}
+
+class Float extends StatefulWidget {
+  const Float({super.key});
+  @override
+  State<Float> createState() => _FloatS();
+}
+
+class _FloatS extends State<Float> with SingleTickerProviderStateMixin {
+  late final ac = AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat(reverse: true);
+  @override
+  void dispose() {
+    ac.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext c) => AnimatedBuilder(
+      animation: ac,
+      builder: (_, __) => Transform.translate(
+          offset: Offset(0, -8 * Curves.easeInOut.transform(ac.value)),
+          child: Container(
+              decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: gold.withOpacity(.2 + .35 * ac.value), blurRadius: 24 + 16 * ac.value)]),
+              child: const Icon(Icons.nightlight_round, color: gold, size: 46))));
+}
+
+class SoundPicker extends StatefulWidget {
+  const SoundPicker({super.key});
+  @override
+  State<SoundPicker> createState() => _SPS();
+}
+
+class _SPS extends State<SoundPicker> {
+  final pl = AudioPlayer();
+  List<String> ids = [];
+  String? playing;
+  String nm(String a) => a.split('/').last.split('.').first;
+
+  Future<Directory> dir() async =>
+      Directory('${(await getApplicationDocumentsDirectory()).path}/adhan').create(recursive: true);
+
+  Future<void> load() async {
+    final mf = await AssetManifest.loadFromAssetBundle(rootBundle);
+    final a = mf.listAssets().where((x) => x.startsWith('assets/sounds/')).toList()..sort();
+    final f = (await dir()).listSync().whereType<File>().map((x) => 'file:${x.path}').toList()..sort();
+    if (mounted) setState(() => ids = [...a, ...f]);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+    pl.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => playing = null);
+    });
+  }
+
+  @override
+  void dispose() {
+    pl.dispose();
+    super.dispose();
+  }
+
+  Future<void> toggle(String a) async {
+    if (playing == a) {
+      await pl.stop();
+      setState(() => playing = null);
+      return;
+    }
+    setState(() => playing = a);
+    await pl.play(a.startsWith('file:') ? DeviceFileSource(a.substring(5)) : AssetSource(a.replaceFirst('assets/', '')));
+  }
+
+  void sel(String? v) {
+    S.i.set('adhanSound', v!);
+    setState(() {});
+    reschedule();
+  }
+
+  Future<void> pick() async {
+    final r = await FilePicker.platform.pickFiles(type: FileType.audio);
+    final src = r?.files.single.path;
+    if (src == null) return;
+    await File(src).copy('${(await dir()).path}/${src.split('/').last}');
+    await load();
+  }
+
+  Future<void> fromUrl() async {
+    final ctl = TextEditingController();
+    final u = await showDialog<String>(
+        context: context,
+        builder: (c) => AlertDialog(
+              title: const Text('رابط ملف الأذان (mp3)'),
+              content: TextField(controller: ctl, textDirection: TextDirection.ltr, decoration: const InputDecoration(hintText: 'https://...mp3')),
+              actions: [TextButton(onPressed: () => Navigator.pop(c, ctl.text.trim()), child: const Text('تحميل'))],
+            ));
+    if (u == null || u.isEmpty) return;
+    try {
+      final res = await (await HttpClient().getUrl(Uri.parse(u))).close();
+      if (res.statusCode != 200) throw 'خطأ ${res.statusCode}';
+      var name = Uri.parse(u).pathSegments.last;
+      if (!name.contains('.')) name += '.mp3';
+      await res.pipe(File('${(await dir()).path}/$name').openWrite());
+      await load();
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذّر التحميل: $e')));
+    }
+  }
+
+  Future<void> del(String a) async {
+    await File(a.substring(5)).delete();
+    if (S.i.p.getString('adhanSound') == a) sel('');
+    await load();
+  }
+
+  @override
+  Widget build(BuildContext c) {
+    final cur = S.i.p.getString('adhanSound') ?? '';
+    return G(
+        child: Column(children: [
+      const ListTile(title: Text('صوت الأذان')),
+      RadioListTile<String>(title: const Text('صوت النظام'), value: '', groupValue: cur, onChanged: sel),
+      for (final a in ids)
+        RadioListTile<String>(
+            title: Text(nm(a).replaceAll('_', ' ')),
+            subtitle: a.startsWith('file:') ? const Text('أضفته أنت') : null,
+            value: a.startsWith('file:') ? a : nm(a),
+            groupValue: cur,
+            onChanged: sel,
+            secondary: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (a.startsWith('file:')) IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => del(a)),
+              IconButton(
+                  icon: Icon(playing == a ? Icons.stop_circle_rounded : Icons.play_circle_fill_rounded, color: gold, size: 34),
+                  onPressed: () => toggle(a)),
+            ])),
+      Padding(
+          padding: const EdgeInsets.all(8),
+          child: Wrap(spacing: 8, runSpacing: 8, children: [
+            FilledButton.icon(onPressed: pick, icon: const Icon(Icons.folder_open), label: const Text('من الجهاز')),
+            FilledButton.icon(onPressed: fromUrl, icon: const Icon(Icons.link), label: const Text('من رابط')),
+          ])),
+    ]));
+  }
+}
+
+class G extends StatefulWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final Color? color;
+  final EdgeInsets pad;
+  const G({super.key, required this.child, this.onTap, this.color, this.pad = const EdgeInsets.all(16)});
+  @override
+  State<G> createState() => _GS();
+}
+
+class _GS extends State<G> {
+  bool dn = false;
+  @override
+  Widget build(BuildContext c) => Listener(
+      onPointerDown: (_) => setState(() => dn = true),
+      onPointerUp: (_) => setState(() => dn = false),
+      onPointerCancel: (_) => setState(() => dn = false),
+      child: AnimatedScale(
+          scale: dn && widget.onTap != null ? .96 : 1,
+          duration: const Duration(milliseconds: 110),
+          child: _G0(onTap: widget.onTap, color: widget.color, pad: widget.pad, child: widget.child)));
+}
+
+class _G0 extends StatelessWidget {
+  final Widget child;
+  final VoidCallback? onTap;
+  final Color? color;
+  final EdgeInsets pad;
+  const _G0({super.key, required this.child, this.onTap, this.color, this.pad = const EdgeInsets.all(16)});
+  @override
+  Widget build(BuildContext c) {
+    final r = BorderRadius.circular(24);
+    return Material(
+      color: color ?? (dk(c) ? Colors.white.withOpacity(.08) : Colors.white.withOpacity(.8)),
+      borderRadius: r,
+      child: InkWell(
+        borderRadius: r,
+        onTap: onTap,
+        child: Container(
+          padding: pad,
+          decoration: BoxDecoration(borderRadius: r, border: Border.all(color: gold.withOpacity(.3))),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+// ================= الرئيسية =================
+class Home extends StatelessWidget {
+  const Home({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final tiles = <(String, IconData, Color, Widget)>[
+      ('أذكار الصباح', Icons.wb_sunny_rounded, const Color(0xFFF2A93B), const Adhkar('أذكار الصباح')),
+      ('أذكار المساء', Icons.nights_stay_rounded, const Color(0xFF6C63D9), const Adhkar('أذكار المساء')),
+      ('بعد الصلاة', Icons.mosque_rounded, green, const Adhkar('أذكار بعد الصلاة')),
+      ('أذكار النوم', Icons.bedtime_rounded, const Color(0xFF3F7BD6), const Adhkar('أذكار النوم')),
+      ('المصحف', Icons.menu_book_rounded, const Color(0xFFB8860B), const SurahList()),
+      ('مواقيت الصلاة', Icons.access_time_filled_rounded, const Color(0xFFD9534F), const PrayerPage()),
+      ('القبلة', Icons.explore_rounded, const Color(0xFF16A085), const QiblaPage()),
+      ('المسبحة', Icons.touch_app_rounded, const Color(0xFF8E5BD0), const Tasbih()),
+      ('أسماء الله الحسنى', Icons.auto_awesome_rounded, gold, const NamesPage()),
+      ('أدعية متنوعة', Icons.favorite_rounded, const Color(0xFFE0568C), const Adhkar('أدعية متنوعة')),
+    ];
+    final name = names[DateTime.now().day % names.length];
+    return pg(
+      context,
+      'مسلم',
+      ListView(padding: const EdgeInsets.all(16), children: [
+        Container(
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(28),
+            gradient: const LinearGradient(colors: [Color(0xFF0F7A5F), Color(0xFF0A4D3C)]),
+            boxShadow: [BoxShadow(color: green.withOpacity(.4), blurRadius: 20, offset: const Offset(0, 8))],
+          ),
+          child: Column(children: [
+            const Float(),
+            const Text('السلام عليكم ورحمة الله', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            const Text('اسم الله اليوم', style: TextStyle(color: Colors.white70)),
+            Text(name, style: const TextStyle(color: gold, fontSize: 34, fontWeight: FontWeight.bold)),
+          ]),
+        ),
+        const SizedBox(height: 16),
+        GridView.count(
+          crossAxisCount: 2,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 14,
+          crossAxisSpacing: 14,
+          childAspectRatio: 1.15,
+          children: [
+            for (final t in tiles)
+              Fx(tiles.indexOf(t), G(
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => t.$4)),
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  CircleAvatar(radius: 26, backgroundColor: t.$3.withOpacity(.18), child: Icon(t.$2, color: t.$3, size: 30)),
+                  const SizedBox(height: 10),
+                  Text(t.$1, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                ]),
+              )),
+          ],
+        ),
+      ]),
+      a: [
+        IconButton(
+            icon: const Icon(Icons.settings_rounded),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Settings()))),
+      ],
+    );
+  }
+}
+
+// ================= الأذكار (تقدّم يومي محفوظ) =================
+class Adhkar extends StatefulWidget {
+  final String title;
+  const Adhkar(this.title, {super.key});
+  @override
+  State<Adhkar> createState() => _AdhkarState();
+}
+
+class _AdhkarState extends State<Adhkar> {
+  late final items = sections[widget.title]!;
+  late List<int> left = items.map((e) => e.count).toList();
+  String get key => 'p_${widget.title}';
+  String get today => DateTime.now().toString().substring(0, 10);
+
+  @override
+  void initState() {
+    super.initState();
+    final v = S.i.p.getString(key)?.split('|');
+    if (v != null && v[0] == today) {
+      final l = v[1].split(',').map(int.parse).toList();
+      if (l.length == left.length) left = l;
+    }
+  }
+
+  void save() => S.i.p.setString(key, '$today|${left.join(',')}');
+
+  @override
+  Widget build(BuildContext context) {
+    final done = left.where((e) => e == 0).length;
+    final fs = S.i.f('fs', 22);
+    return pg(
+      context,
+      widget.title,
+      Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: TweenAnimationBuilder<double>(tween: Tween(end: done / items.length), duration: const Duration(milliseconds: 500), curve: Curves.easeOut, builder: (_, v, __) => LinearProgressIndicator(value: v, minHeight: 10, color: gold)),
+          ),
+        ),
+        if (done == items.length)
+          Fx(0, const Padding(padding: EdgeInsets.all(8), child: Text('تقبّل الله طاعتك 🤍', style: TextStyle(color: gold, fontSize: 20, fontWeight: FontWeight.bold)))),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.all(12),
+            itemCount: items.length,
+            itemBuilder: (_, i) {
+              final fin = left[i] == 0;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: G(
+                  color: fin ? green.withOpacity(.35) : null,
+                  onTap: fin
+                      ? null
+                      : () {
+                          if (S.i.b('vib', true)) HapticFeedback.lightImpact();
+                          setState(() => left[i]--);
+                          save();
+                        },
+                  child: Column(children: [
+                    Text(items[i].text, textAlign: TextAlign.center, style: TextStyle(fontSize: fs, height: 2)),
+                    const SizedBox(height: 10),
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      transitionBuilder: (w, a) => ScaleTransition(scale: a, child: w),
+                      child: fin
+                          ? const Icon(Icons.check_circle_rounded, key: ValueKey('d'), color: gold, size: 32)
+                          : CircleAvatar(key: ValueKey(left[i]), backgroundColor: gold, foregroundColor: Colors.black, child: Text('${left[i]}', style: const TextStyle(fontWeight: FontWeight.bold))),
+                    ),
+                  ]),
+                ),
+              );
+            },
+          ),
+        ),
+      ]),
+      a: [
+        IconButton(
+            icon: const Icon(Icons.refresh_rounded),
+            onPressed: () {
+              setState(() => left = items.map((e) => e.count).toList());
+              save();
+            }),
+      ],
+    );
+  }
+}
+
+// ================= المصحف =================
+class SurahList extends StatelessWidget {
+  const SurahList({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final last = S.i.n('lastSurah', 0);
+    return pg(
+      context,
+      'المصحف',
+      ListView.builder(
+        padding: const EdgeInsets.all(12),
+        itemCount: 114 + (last > 0 ? 1 : 0),
+        itemBuilder: (_, i) {
+          if (last > 0 && i == 0) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: G(
+                color: gold.withOpacity(.25),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SurahPage(last))),
+                child: Text('متابعة القراءة: سورة ${quran.getSurahNameArabic(last)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              ),
+            );
+          }
+          final n = i + 1 - (last > 0 ? 1 : 0);
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: G(
+              pad: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SurahPage(n))),
+              child: Row(children: [
+                CircleAvatar(backgroundColor: gold.withOpacity(.25), child: Text('$n')),
+                const SizedBox(width: 14),
+                Expanded(child: Text('سورة ${quran.getSurahNameArabic(n)}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
+                Text('${quran.getVerseCount(n)} آية', style: const TextStyle(color: Colors.grey)),
+              ]),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class SurahPage extends StatelessWidget {
+  final int n;
+  const SurahPage(this.n, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    S.i.p.setInt('lastSurah', n);
+    final txt = StringBuffer();
+    for (var v = 1; v <= quran.getVerseCount(n); v++) {
+      txt.write('${quran.getVerse(n, v, verseEndSymbol: true)} ');
+    }
+    return pg(
+      context,
+      'سورة ${quran.getSurahNameArabic(n)}',
+      ListView(padding: const EdgeInsets.all(16), children: [
+        if (n != 1 && n != 9)
+          const Text('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', textAlign: TextAlign.center, style: TextStyle(fontSize: 26, color: gold, height: 2.2)),
+        G(child: Text(txt.toString(), textAlign: TextAlign.justify, style: TextStyle(fontSize: S.i.f('fs', 22) + 4, height: 2.4))),
+      ]),
+    );
+  }
+}
+
+// ================= أسماء الله =================
+class NamesPage extends StatelessWidget {
+  const NamesPage({super.key});
+  @override
+  Widget build(BuildContext context) => pg(
+        context,
+        'أسماء الله الحسنى',
+        GridView.count(
+          crossAxisCount: 3,
+          padding: const EdgeInsets.all(12),
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 1.3,
+          children: [
+            for (var i = 0; i < names.length; i++)
+              G(
+                pad: const EdgeInsets.all(6),
+                child: Center(
+                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    Text('${i + 1}', style: const TextStyle(color: gold, fontSize: 12)),
+                    Text(names[i], textAlign: TextAlign.center, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+                  ]),
+                ),
+              ),
+          ],
+        ),
+      );
+}
+
+// ================= المسبحة =================
+class Tasbih extends StatefulWidget {
+  const Tasbih({super.key});
+  @override
+  State<Tasbih> createState() => _TasbihState();
+}
+
+class _TasbihState extends State<Tasbih> {
+  late int c = S.i.n('tasbih', 0);
+  double sc = 1;
+  void set(int v) {
+    setState(() => c = v);
+    S.i.p.setInt('tasbih', v);
+  }
+
+  @override
+  Widget build(BuildContext context) => pg(
+        context,
+        'المسبحة',
+        Center(
+          child: GestureDetector(
+            onTap: () {
+              if (S.i.b('vib', true)) HapticFeedback.mediumImpact();
+              set(c + 1);
+              setState(() => sc = 1.1);
+              Future.delayed(const Duration(milliseconds: 130), () {
+                if (mounted) setState(() => sc = 1);
+              });
+            },
+            child: SizedBox(
+              width: 280,
+              height: 280,
+              child: Stack(alignment: Alignment.center, children: [
+                SizedBox(width: 280, height: 280, child: TweenAnimationBuilder<double>(tween: Tween(end: (c % 33) / 33), duration: const Duration(milliseconds: 250), builder: (_, v, __) => CircularProgressIndicator(value: v, strokeWidth: 12, color: gold, backgroundColor: Colors.white12))),
+                AnimatedScale(scale: sc, duration: const Duration(milliseconds: 130), curve: Curves.easeOutBack, child: Container(
+                  width: 230,
+                  height: 230,
+                  decoration: BoxDecoration(shape: BoxShape.circle, gradient: const LinearGradient(colors: [green, Color(0xFF0A4D3C)]), boxShadow: [BoxShadow(color: green.withOpacity(.5), blurRadius: 30)]),
+                  alignment: Alignment.center,
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Text('$c', style: const TextStyle(fontSize: 70, fontWeight: FontWeight.bold, color: Colors.white)),
+                    Text('الدورات: ${c ~/ 33}', style: const TextStyle(color: gold)),
+                  ]),
+                )),
+              ]),
+            ),
+          ),
+        ),
+        a: [IconButton(icon: const Icon(Icons.refresh_rounded), onPressed: () => set(0))],
+      );
+}
+
+// ================= المواقيت =================
+class PrayerPage extends StatelessWidget {
+  const PrayerPage({super.key});
+  String fmt(DateTime t) {
+    t = t.toLocal();
+    final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    return '$h:${t.minute.toString().padLeft(2, '0')} ${t.hour >= 12 ? 'م' : 'ص'}';
+  }
+
+  @override
+  Widget build(BuildContext context) => pg(
+        context,
+        'مواقيت الصلاة',
+        FutureBuilder<Coordinates>(
+          future: coords(),
+          builder: (_, s) {
+            if (s.hasError) return Center(child: Text('${s.error}'));
+            if (!s.hasData) return const Center(child: CircularProgressIndicator(color: gold));
+            final p = timesFor(s.data!, DateTime.now());
+            final rows = {'الفجر': p.fajr, 'الشروق': p.sunrise, 'الظهر': p.dhuhr, 'العصر': p.asr, 'المغرب': p.maghrib, 'العشاء': p.isha};
+            final nextK = rows.entries.where((e) => e.value.isAfter(DateTime.now())).map((e) => e.key).firstOrNull;
+            return ListView(padding: const EdgeInsets.all(16), children: [
+              for (final e in rows.entries)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: G(
+                    color: e.key == nextK ? green.withOpacity(.55) : null,
+                    child: Row(children: [
+                      Expanded(child: Text(e.key, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600))),
+                      Text(fmt(e.value), style: const TextStyle(fontSize: 22, color: gold, fontWeight: FontWeight.bold)),
+                    ]),
+                  ),
+                ),
+            ]);
+          },
+        ),
+      );
+}
+
+// ================= القبلة =================
+class QiblaPage extends StatelessWidget {
+  const QiblaPage({super.key});
+  @override
+  Widget build(BuildContext context) => pg(
+        context,
+        'اتجاه القبلة',
+        FutureBuilder<Coordinates>(
+          future: coords(),
+          builder: (_, s) {
+            if (s.hasError) return Center(child: Text('${s.error}'));
+            if (!s.hasData) return const Center(child: CircularProgressIndicator(color: gold));
+            final q = Qibla(s.data!).direction;
+            return StreamBuilder<CompassEvent>(
+              stream: FlutterCompass.events,
+              builder: (_, e) {
+                final h = e.data?.heading;
+                if (h == null) return const Center(child: Text('الجهاز لا يدعم البوصلة'));
+                final aligned = ((q - h + 540) % 360 - 180).abs() < 3;
+                return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Transform.rotate(
+                    angle: (q - h) * m.pi / 180,
+                    child: Container(
+                      width: 260,
+                      height: 260,
+                      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: aligned ? Colors.greenAccent : gold, width: 6), color: Colors.white10),
+                      child: Column(children: [
+                        const SizedBox(height: 14),
+                        Icon(Icons.navigation_rounded, size: 90, color: aligned ? Colors.greenAccent : gold),
+                        const Spacer(),
+                        const Icon(Icons.mosque_rounded, size: 40),
+                        const SizedBox(height: 20),
+                      ]),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(aligned ? 'أنت في اتجاه القبلة ✅' : 'زاوية القبلة: ${q.toStringAsFixed(1)}°', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                ]);
+              },
+            );
+          },
+        ),
+      );
+}
+
+// ================= الإعدادات =================
+class Settings extends StatelessWidget {
+  const Settings({super.key});
+  String t(int m) => '${(m ~/ 60) % 12 == 0 ? 12 : (m ~/ 60) % 12}:${(m % 60).toString().padLeft(2, '0')} ${m ~/ 60 >= 12 ? 'م' : 'ص'}';
+
+  Future<void> pick(BuildContext c, String k, int d) async {
+    final cur = S.i.n(k, d);
+    final x = await showTimePicker(context: c, initialTime: TimeOfDay(hour: cur ~/ 60, minute: cur % 60));
+    if (x != null) {
+      S.i.set(k, x.hour * 60 + x.minute);
+      reschedule();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: S.i,
+        builder: (c, _) {
+          final s = S.i;
+          return pg(c, 'الإعدادات', ListView(padding: const EdgeInsets.all(12), children: [
+            G(child: Column(children: [
+              SwitchListTile(title: const Text('الوضع الداكن'), value: s.b('dark', true), onChanged: (v) => s.set('dark', v)),
+              SwitchListTile(title: const Text('الاهتزاز عند العدّ'), value: s.b('vib', true), onChanged: (v) => s.set('vib', v)),
+              ListTile(title: Text('حجم الخط: ${s.f('fs', 22).round()}')),
+              Slider(min: 16, max: 36, divisions: 20, value: s.f('fs', 22), onChanged: (v) => s.set('fs', v)),
+              Text('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', style: TextStyle(fontSize: s.f('fs', 22), color: gold)),
+            ])),
+            const SizedBox(height: 12),
+            G(child: Column(children: [
+              SwitchListTile(title: const Text('تذكير أذكار الصباح'), value: s.b('morning', true), onChanged: (v) { s.set('morning', v); reschedule(); }),
+              ListTile(title: const Text('وقت أذكار الصباح'), trailing: Text(t(s.n('mTime', 360))), onTap: () => pick(c, 'mTime', 360)),
+              SwitchListTile(title: const Text('تذكير أذكار المساء'), value: s.b('evening', true), onChanged: (v) { s.set('evening', v); reschedule(); }),
+              ListTile(title: const Text('وقت أذكار المساء'), trailing: Text(t(s.n('eTime', 1020))), onTap: () => pick(c, 'eTime', 1020)),
+              SwitchListTile(title: const Text('إشعارات أوقات الصلاة'), subtitle: const Text('افتح صفحة المواقيت مرة لتحديد موقعك'), value: s.b('adhan', true), onChanged: (v) { s.set('adhan', v); reschedule(); }),
+              ListTile(
+                title: const Text('طريقة حساب المواقيت'),
+                trailing: DropdownButton<int>(
+                  value: s.n('method', 0),
+                  items: [for (var i = 0; i < methods.length; i++) DropdownMenuItem(value: i, child: Text(methods.keys.elementAt(i)))],
+                  onChanged: (v) { s.set('method', v!); reschedule(); },
+                ),
+              ),
+            ])),
+            const SizedBox(height: 12),
+            const SoundPicker(),
+          ]));
+        },
+      );
+}
