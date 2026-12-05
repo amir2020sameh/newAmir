@@ -28,6 +28,14 @@ jobs:
           flutter pub add adhan geolocator shared_preferences flutter_compass quran timezone audioplayers file_picker path_provider android_alarm_manager_plus flutter_local_notifications:17.2.4
           flutter pub add --dev flutter_launcher_icons
           mkdir -p assets/sounds android/app/src/main/res/raw
+          mkdir -p sounds
+          if [ -f sounds/links.txt ]; then
+            while read -r name url; do
+              if [[ -n "$name" && -n "$url" && "$name" != \#* ]]; then
+                curl -fsSL --max-time 180 -o "sounds/$name.mp3" "$url" || echo "skip $name"
+              fi
+            done < sounds/links.txt
+          fi
           if ls sounds/*.mp3 >/dev/null 2>&1; then
             sudo apt-get install -y -qq ffmpeg
             for f in sounds/*.mp3; do
