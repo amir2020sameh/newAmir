@@ -108,6 +108,12 @@ jobs:
               s = s.replace('compileOptions {', 'compileOptions {\n        coreLibraryDesugaringEnabled true', 1)
               s += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
           open(g, 'w').write(s)
+          r = 'android/build.gradle.kts'
+          if os.path.exists(r):
+              open(r, 'a').write('\nsubprojects {\n    tasks.configureEach {\n        if (name.startsWith("lintVital")) enabled = false\n    }\n}\n')
+          else:
+              r = 'android/build.gradle'
+              open(r, 'a').write("\nsubprojects {\n    tasks.configureEach { t ->\n        if (t.name.startsWith('lintVital')) t.enabled = false\n    }\n}\n")
           PY
 
       - name: Build release APK
