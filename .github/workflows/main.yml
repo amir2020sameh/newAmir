@@ -25,7 +25,7 @@ jobs:
           cp lib/main.dart /tmp/main.dart
           flutter create . --platforms android --project-name muslim_app --org com.muslim
           cp /tmp/main.dart lib/main.dart
-          flutter pub add adhan geolocator shared_preferences flutter_compass quran timezone audioplayers file_picker:^8.1.2 path_provider android_alarm_manager_plus flutter_local_notifications:17.2.4
+          flutter pub add adhan geolocator shared_preferences flutter_compass quran timezone audioplayers file_picker:^8.1.2 path_provider android_alarm_manager_plus permission_handler flutter_local_notifications:17.2.4
           flutter pub add --dev flutter_launcher_icons
           mkdir -p assets/sounds android/app/src/main/res/raw
           cat > android/app/src/main/res/raw/keep.xml <<'K'
@@ -93,7 +93,7 @@ jobs:
           import os
           m = 'android/app/src/main/AndroidManifest.xml'
           t = open(m, encoding='utf-8').read()
-          perm = ''.join('<uses-permission android:name="android.permission.%s"/>' % p for p in ['ACCESS_FINE_LOCATION', 'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED', 'VIBRATE', 'INTERNET', 'WAKE_LOCK', 'SCHEDULE_EXACT_ALARM', 'USE_EXACT_ALARM'])
+          perm = ''.join('<uses-permission android:name="android.permission.%s"/>' % p for p in ['ACCESS_FINE_LOCATION', 'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED', 'VIBRATE', 'INTERNET', 'WAKE_LOCK', 'SCHEDULE_EXACT_ALARM', 'USE_EXACT_ALARM', 'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'])
           rec = ('<receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>'
                  '<receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">'
                  '<intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/>'
