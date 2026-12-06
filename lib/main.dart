@@ -61,8 +61,21 @@ Future<Coordinates> coords() async {
 // ================= الإشعارات =================
 final np = FlutterLocalNotificationsPlugin();
 
+void setLocalTz() {
+  try {
+    final now = DateTime.now().millisecondsSinceEpoch, off = DateTime.now().timeZoneOffset.inMilliseconds;
+    final db = tz.timeZoneDatabase.locations;
+    tz.Location? f = db['Africa/Cairo'];
+    if (f == null || f.timeZone(now).offset != off) {
+      f = db.values.firstWhere((l) => l.name.contains('/') && l.timeZone(now).offset == off, orElse: () => tz.UTC);
+    }
+    tz.setLocalLocation(f);
+  } catch (_) {}
+}
+
 Future<void> initNotif() async {
   tzd.initializeTimeZones();
+  setLocalTz();
   await np.initialize(const InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       iOS: DarwinInitializationSettings()));
@@ -78,40 +91,51 @@ Future<void> adhanAlarm() async {
   final p = await SharedPreferences.getInstance();
   await p.reload();
   final s = p.getString('adhanSound') ?? '';
-  if (!s.startsWith('file:') || !File(s.substring(5)).existsSync()) return;
+  if (s.isEmpty || (s.startsWith('file:') && !File(s.substring(5)).existsSync())) return;
   final pl = AudioPlayer();
   await pl.setAudioContext(AudioContext(
       android: const AudioContextAndroid(
           usageType: AndroidUsageType.alarm, contentType: AndroidContentType.music, audioFocus: AndroidAudioFocus.gain)));
-  await pl.play(DeviceFileSource(s.substring(5)));
+  await pl.play(s.startsWith('file:') ? DeviceFileSource(s.substring(5)) : AssetSource('sounds/$s.mp3'));
   await pl.onPlayerComplete.first.timeout(const Duration(minutes: 8), onTimeout: () {});
   await pl.dispose();
 }
 
+String lastErr = '';
+
 Future<void> sched(int id, String t, String b, DateTime w, NotificationDetails det) async {
   for (final md in [AndroidScheduleMode.exactAllowWhileIdle, AndroidScheduleMode.inexactAllowWhileIdle]) {
     try {
-      await np.zonedSchedule(id, t, b, tz.TZDateTime.from(w, tz.UTC), det,
+      await np.zonedSchedule(id, t, b, tz.TZDateTime.from(w, tz.local), det,
           uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
           androidScheduleMode: md);
       return;
-    } catch (_) {}
+    } catch (e) {
+      lastErr = '${md.name}: $e';
+    }
   }
 }
 
 NotificationDetails adhanND(String snd) => NotificationDetails(
-    android: AndroidNotificationDetails(
-        snd.startsWith('file:') ? 'adhan_silent' : snd.isEmpty ? 'adhan' : 'adhan_$snd', 'الأذان',
+    android: AndroidNotificationDetails(snd.isEmpty ? 'adhan' : 'adhan_silent', 'الأذان',
         importance: Importance.max,
         priority: Priority.max,
-        playSound: !snd.startsWith('file:'),
-        sound: snd.isEmpty || snd.startsWith('file:') ? null : RawResourceAndroidNotificationSound(snd),
+        playSound: snd.isEmpty,
         audioAttributesUsage: AudioAttributesUsage.alarm));
+
+Future<String> diag() async {
+  final an = np.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+  final en = await an?.areNotificationsEnabled();
+  final ex = await an?.canScheduleExactNotifications();
+  final pend = (await np.pendingNotificationRequests()).length;
+  return 'الإشعارات: ${en == true ? 'مفعّلة' : 'مقفولة'}\nالمنبهات الدقيقة: ${ex == true ? 'مسموحة' : 'غير مسموحة'}\nعدد الإشعارات المجدولة: $pend\nآخر خطأ: ${lastErr.isEmpty ? 'لا يوجد' : lastErr}';
+}
 
 Future<void> testAdhan() async {
   final snd = S.i.p.getString('adhanSound') ?? '';
+  lastErr = '';
   final w = DateTime.now().add(const Duration(seconds: 15));
-  if (snd.startsWith('file:')) {
+  if (snd.isNotEmpty) {
     try {
       await AndroidAlarmManager.oneShotAt(w, 4999, adhanAlarm, exact: true, wakeup: true, allowWhileIdle: true);
     } catch (_) {}
@@ -152,13 +176,7 @@ Future<void> _reschedule() async {
 
   final lat = s.p.getDouble('lat') ?? 30.0444, lng = s.p.getDouble('lng') ?? 31.2357;
   final snd = s.p.getString('adhanSound') ?? '';
-  final ad = NotificationDetails(
-      android: AndroidNotificationDetails(snd.startsWith('file:') ? 'adhan_silent' : snd.isEmpty ? 'adhan' : 'adhan_$snd', 'الأذان',
-          importance: Importance.max,
-          priority: Priority.max,
-          playSound: !snd.startsWith('file:'),
-          sound: snd.isEmpty || snd.startsWith('file:') ? null : RawResourceAndroidNotificationSound(snd),
-          audioAttributesUsage: AudioAttributesUsage.alarm));
+  final ad = adhanND(snd);
   for (var d = 0; d < 10; d++) {
     final day = DateTime(now.year, now.month, now.day + d);
     if (s.b('morning', true)) {
@@ -173,7 +191,7 @@ Future<void> _reschedule() async {
       var k = 0;
       for (final e in l.entries) {
         final w = e.value.toLocal();
-        if (snd.startsWith('file:') && w.isAfter(now)) {
+        if (snd.isNotEmpty && w.isAfter(now)) {
           try {
             await AndroidAlarmManager.oneShotAt(w, 5000 + d * 10 + k, adhanAlarm,
                 exact: true, wakeup: true, allowWhileIdle: true, rescheduleOnReboot: true);
@@ -1143,9 +1161,12 @@ class Settings extends StatelessWidget {
             const SoundPicker(),
             const SizedBox(height: 12),
             FilledButton.icon(
-              onPressed: () {
-                testAdhan();
-                ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content: Text('سيعمل الأذان بعد 15 ثانية، اقفل التطبيق وانتظر')));
+              onPressed: () async {
+                await testAdhan();
+                final r = await diag();
+                if (c.mounted) {
+                  showDialog(context: c, builder: (_) => AlertDialog(title: const Text('نتيجة الجدولة'), content: Text('$r\n\nاقفل التطبيق تمامًا وانتظر 15 ثانية.')));
+                }
               },
               icon: const Icon(Icons.notifications_active),
               label: const Text('تجربة الأذان بعد 15 ثانية'),
