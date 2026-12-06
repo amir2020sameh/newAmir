@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as m;
 import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
@@ -13,8 +14,44 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:quran/quran.dart' as quran;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:timezone/data/latest.dart' as tzd;
 import 'package:timezone/timezone.dart' as tz;
+
+const kRepo = String.fromEnvironment('REPO');
+const kBuild = int.fromEnvironment('BUILD', defaultValue: 0);
+
+Future<void> checkUpdate(BuildContext c) async {
+  String msg;
+  String? url;
+  try {
+    final rq = await HttpClient().getUrl(Uri.parse('https://api.github.com/repos/$kRepo/releases/latest'));
+    rq.headers.set('Accept', 'application/vnd.github+json');
+    final rs = await rq.close();
+    final body = await rs.transform(utf8.decoder).join();
+    if (rs.statusCode != 200) throw 'تعذّر الوصول (${rs.statusCode}). تأكد أن المستودع عام.';
+    final latest = int.tryParse(((jsonDecode(body) as Map)['tag_name'] as String).split('.').last) ?? 0;
+    if (latest > kBuild) {
+      url = 'https://github.com/$kRepo/releases/latest/download/app-arm64-v8a-release.apk';
+      msg = 'يوجد تحديث جديد (رقم $latest). اضغط تحميل ثم ثبّته فوق التطبيق الحالي.';
+    } else {
+      msg = 'أنت على آخر إصدار (رقم $kBuild).';
+    }
+  } catch (e) {
+    msg = '$e';
+  }
+  if (!c.mounted) return;
+  showDialog(
+      context: c,
+      builder: (d) => AlertDialog(
+            title: const Text('تحديث التطبيق'),
+            content: Text(msg),
+            actions: [
+              if (url != null) TextButton(onPressed: () => launchUrl(Uri.parse(url!), mode: LaunchMode.externalApplication), child: const Text('تحميل')),
+              TextButton(onPressed: () => Navigator.pop(d), child: const Text('إغلاق')),
+            ],
+          ));
+}
 
 const gold = Color(0xFFD4AF37);
 const green = Color(0xFF0F7A5F);
@@ -151,7 +188,12 @@ Future<String> diag() async {
   final an = np.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
   final en = await an?.areNotificationsEnabled();
   final ex = await an?.canScheduleExactNotifications();
-  final pend = (await np.pendingNotificationRequests()).length;
+  var pend = 'غير معروف';
+  try {
+    pend = '${(await np.pendingNotificationRequests()).length}';
+  } catch (e) {
+    pend = 'خطأ ($e)';
+  }
   return 'الإشعارات: ${en == true ? 'مفعّلة' : 'مقفولة'}\nالمنبهات الدقيقة: ${ex == true ? 'مسموحة' : 'غير مسموحة'}\nعدد الإشعارات المجدولة: $pend\nآخر خطأ: ${lastErr.isEmpty ? 'لا يوجد' : lastErr}';
 }
 
@@ -1204,6 +1246,12 @@ class Settings extends StatelessWidget {
               },
               icon: const Icon(Icons.notifications_active),
               label: const Text('تجربة الأذان بعد 15 ثانية'),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.tonalIcon(
+              onPressed: () => checkUpdate(c),
+              icon: const Icon(Icons.system_update),
+              label: Text('البحث عن تحديث (الإصدار $kBuild)'),
             ),
             const SizedBox(height: 24),
           ]));
