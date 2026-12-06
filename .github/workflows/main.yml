@@ -121,7 +121,7 @@ jobs:
                           if (ext != null) {
                               val m = ext.javaClass.methods.firstOrNull { it.name == "setCompileSdk" && it.parameterCount == 1 }
                                   ?: ext.javaClass.methods.firstOrNull { it.name == "compileSdkVersion" && it.parameterTypes.firstOrNull() == Int::class.javaPrimitiveType }
-                              if (m != null) { m.isAccessible = true; m.invoke(ext, 36) }
+                              if (m != null) { m.isAccessible = true; m.invoke(ext, 37) }
                           }
                       } catch (e: Throwable) { println("compileSdk bump skipped for " + name + ": " + e) }
                   }
@@ -136,7 +136,7 @@ jobs:
           subprojects {
               def bump = { p ->
                   if (p.name != 'app' && p.extensions.findByName('android') != null) {
-                      try { p.android.compileSdkVersion 36 } catch (Throwable t) { println "skip ${p.name}: $t" }
+                      try { p.android.compileSdkVersion 37 } catch (Throwable t) { println "skip ${p.name}: $t" }
                   }
               }
               if (state.executed) { bump(project) } else { afterEvaluate { bump(it) } }
