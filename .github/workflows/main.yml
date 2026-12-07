@@ -66,6 +66,17 @@ jobs:
             done
           fi
           sed -i 's/^flutter:/flutter:\n  assets:\n    - assets\/sounds\//' pubspec.yaml
+          mkdir -p assets/fonts
+          curl -fsSL -o assets/fonts/Quran.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiriquran/AmiriQuran-Regular.ttf || echo "font download failed"
+          python3 - <<'PYF'
+          import os
+          f = 'assets/fonts/Quran.ttf'
+          if os.path.exists(f) and os.path.getsize(f) > 50000:
+              s = open('pubspec.yaml').read()
+              s = s.replace('\nflutter:\n', '\nflutter:\n  fonts:\n    - family: QuranFont\n      fonts:\n        - asset: assets/fonts/Quran.ttf\n', 1)
+              open('pubspec.yaml', 'w').write(s)
+              print('quran font added')
+          PYF
 
       - name: Native adhan player (alarm + foreground service)
         run: |
@@ -446,6 +457,17 @@ jobs:
           flutter create . --platforms ios --project-name muslim_app --org com.muslim
           cp /tmp/main.dart lib/main.dart
           flutter pub add adhan geolocator shared_preferences flutter_compass quran timezone audioplayers file_picker:^8.1.2 path_provider permission_handler url_launcher flutter_local_notifications:17.2.4
+          mkdir -p assets/fonts
+          curl -fsSL -o assets/fonts/Quran.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiriquran/AmiriQuran-Regular.ttf || echo "font download failed"
+          python3 - <<'PYF'
+          import os
+          f = 'assets/fonts/Quran.ttf'
+          if os.path.exists(f) and os.path.getsize(f) > 50000:
+              s = open('pubspec.yaml').read()
+              s = s.replace('\nflutter:\n', '\nflutter:\n  fonts:\n    - family: QuranFont\n      fonts:\n        - asset: assets/fonts/Quran.ttf\n', 1)
+              open('pubspec.yaml', 'w').write(s)
+              print('quran font added')
+          PYF
           /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string 'We need your location to calculate prayer times and Qibla direction'" ios/Runner/Info.plist
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Muslim" ios/Runner/Info.plist || true
           flutter build ios --release --no-codesign --build-number=${{ github.run_number }} --build-name=1.0.${{ github.run_number }} --dart-define=BUILD=${{ github.run_number }} --dart-define=REPO=${{ github.repository }}
