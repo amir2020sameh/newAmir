@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as m;
-import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -124,30 +123,13 @@ Future<void> initNotif() async {
   } catch (_) {}
 }
 
-@pragma('vm:entry-point')
-Future<void> adhanAlarm() async {
-  final p = await SharedPreferences.getInstance();
-  await p.reload();
-  final s = p.getString('adhanSound') ?? '';
-  var played = false;
-  if (s.isNotEmpty && !(s.startsWith('file:') && !File(s.substring(5)).existsSync())) {
-    try {
-      final pl = AudioPlayer();
-      await pl.setAudioContext(AudioContext(
-          android: const AudioContextAndroid(
-              usageType: AndroidUsageType.alarm, contentType: AndroidContentType.music, audioFocus: AndroidAudioFocus.gain)));
-      await pl.play(s.startsWith('file:') ? DeviceFileSource(s.substring(5)) : AssetSource('sounds/$s.mp3'));
-      played = true;
-      await pl.onPlayerComplete.first.timeout(const Duration(minutes: 8), onTimeout: () {});
-      await pl.dispose();
-    } catch (_) {}
-  }
-  if (!played) {
-    try {
-      final n = FlutterLocalNotificationsPlugin();
-      await n.initialize(const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
-      await n.show(7000, 'حان موعد الأذان', 'حيّ على الصلاة', adhanND(''));
-    } catch (_) {}
+const adhanCh = MethodChannel('muslim/adhan');
+
+Future<void> nativeSchedule(int id, DateTime w, String snd) async {
+  try {
+    await adhanCh.invokeMethod('schedule', {'id': id, 'at': w.millisecondsSinceEpoch, 'sound': snd});
+  } catch (e) {
+    lastErr = 'native: $e';
   }
 }
 
@@ -178,11 +160,11 @@ Future<void> sched(int id, String t, String b, DateTime w, NotificationDetails d
 }
 
 NotificationDetails adhanND(String snd) => NotificationDetails(
-    android: AndroidNotificationDetails(snd.isEmpty ? 'adhan' : 'adhan_silent', 'الأذان',
+    android: AndroidNotificationDetails(snd.isEmpty ? 'adhan_default' : 'adhan_silent', 'الأذان',
         importance: Importance.max,
         priority: Priority.max,
-        playSound: snd.isEmpty,
-        audioAttributesUsage: AudioAttributesUsage.alarm));
+        playSound: snd.isEmpty),
+    iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true));
 
 Future<String> diag() async {
   final an = np.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
@@ -201,13 +183,7 @@ Future<void> testAdhan() async {
   final snd = S.i.p.getString('adhanSound') ?? '';
   lastErr = '';
   final w = DateTime.now().add(const Duration(seconds: 15));
-  {
-    try {
-      await AndroidAlarmManager.oneShotAt(w, 4999, adhanAlarm, alarmClock: true, exact: true, wakeup: true, allowWhileIdle: true);
-    } catch (e) {
-      lastErr = 'alarm: $e';
-    }
-  }
+  if (snd.isNotEmpty) await nativeSchedule(4999, w, snd);
   await sched(4998, 'تجربة الأذان', 'حان الآن موعد الأذان', w, adhanND(snd));
 }
 
@@ -235,7 +211,9 @@ Future<void> _reschedule() async {
           importance: Importance.high, priority: Priority.high));
   await np.cancelAll();
   for (var i = 0; i < 100; i++) {
-    await AndroidAlarmManager.cancel(5000 + i);
+    try {
+      await adhanCh.invokeMethod('cancel', {'id': 5000 + i});
+    } catch (_) {}
   }
   Future<void> at(int id, String t, String b, DateTime w, [NotificationDetails? det]) async {
     if (!w.isAfter(now)) return;
@@ -245,7 +223,7 @@ Future<void> _reschedule() async {
   final lat = s.p.getDouble('lat') ?? 30.0444, lng = s.p.getDouble('lng') ?? 31.2357;
   final snd = s.p.getString('adhanSound') ?? '';
   final ad = adhanND(snd);
-  for (var d = 0; d < 10; d++) {
+  for (var d = 0; d < (Platform.isIOS ? 4 : 10); d++) {
     final day = DateTime(now.year, now.month, now.day + d);
     if (s.b('morning', true)) {
       await at(1000 + d * 2, 'أذكار الصباح', 'حان وقت أذكار الصباح ☀️', day.add(Duration(minutes: s.n('mTime', 360))));
@@ -259,12 +237,7 @@ Future<void> _reschedule() async {
       var k = 0;
       for (final e in l.entries) {
         final w = e.value.toLocal();
-        if (snd.isNotEmpty && w.isAfter(now)) {
-          try {
-            await AndroidAlarmManager.oneShotAt(w, 5000 + d * 10 + k, adhanAlarm,
-                alarmClock: true, exact: true, wakeup: true, allowWhileIdle: true, rescheduleOnReboot: true);
-          } catch (_) {}
-        }
+        if (snd.isNotEmpty && w.isAfter(now)) await nativeSchedule(5000 + d * 10 + k, w, snd);
         await at(d * 10 + k++, 'حان الآن موعد أذان ${e.key}', 'حيّ على الصلاة', w, ad);
       }
     }
@@ -384,7 +357,6 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   S.i.p = await SharedPreferences.getInstance();
   WidgetsBinding.instance.addObserver(_Life());
-  await AndroidAlarmManager.initialize();
   await initNotif();
   reschedule();
   runApp(const App());
@@ -1229,7 +1201,7 @@ class Settings extends StatelessWidget {
             const SizedBox(height: 12),
             const Ready(),
             const SizedBox(height: 12),
-            const SoundPicker(),
+            if (Platform.isAndroid) const SoundPicker(),
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: () async {
@@ -1247,8 +1219,9 @@ class Settings extends StatelessWidget {
               icon: const Icon(Icons.notifications_active),
               label: const Text('تجربة الأذان بعد 15 ثانية'),
             ),
-            const SizedBox(height: 12),
-            FilledButton.tonalIcon(
+            if (Platform.isAndroid) const SizedBox(height: 12),
+            if (Platform.isAndroid)
+              FilledButton.tonalIcon(
               onPressed: () => checkUpdate(c),
               icon: const Icon(Icons.system_update),
               label: Text('البحث عن تحديث (الإصدار $kBuild)'),
@@ -1267,10 +1240,11 @@ class Ready extends StatefulWidget {
 
 class _RS extends State<Ready> with WidgetsBindingObserver {
   Map<String, bool> st = {};
+  String brand = '';
   final items = <String, Permission>{
     'الإشعارات': Permission.notification,
-    'المنبهات الدقيقة': Permission.scheduleExactAlarm,
-    'تجاهل توفير البطارية': Permission.ignoreBatteryOptimizations,
+    if (Platform.isAndroid) 'المنبهات الدقيقة': Permission.scheduleExactAlarm,
+    if (Platform.isAndroid) 'تجاهل توفير البطارية': Permission.ignoreBatteryOptimizations,
   };
 
   @override
@@ -1278,6 +1252,9 @@ class _RS extends State<Ready> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     load();
+    adhanCh.invokeMethod<String>('brand').then((b) {
+      if (mounted) setState(() => brand = b ?? '');
+    }, onError: (_) {});
   }
 
   @override
@@ -1322,11 +1299,30 @@ class _RS extends State<Ready> with WidgetsBindingObserver {
                     },
                     child: const Text('تفعيل')),
           ),
-        ListTile(
+        if (Platform.isAndroid)
+          ListTile(
           leading: const Icon(Icons.settings_applications),
           title: const Text('التشغيل التلقائي والبطارية'),
-          subtitle: const Text('شاومي/أوبو/ريلمي/سامسونج/إنفينيكس: فعّل "التشغيل التلقائي" واجعل البطارية "بدون قيود" وثبّت التطبيق في الأخيرة'),
-          onTap: openAppSettings,
+          subtitle: Text(tip(brand)),
+          onTap: () async {
+            try {
+              await adhanCh.invokeMethod('oem');
+            } catch (_) {
+              openAppSettings();
+            }
+          },
         ),
       ]));
+}
+
+String tip(String b) {
+  final m = b.toLowerCase();
+  bool has(List<String> k) => k.any(m.contains);
+  if (has(['honor', 'huawei'])) return 'هونر/هواوي: البطارية ← تشغيل التطبيقات ← مسلم ← إدارة يدوية وفعّل الثلاثة، وقفل التطبيق في الأخيرة';
+  if (has(['xiaomi', 'redmi', 'poco'])) return 'شاومي: الأمان ← التشغيل التلقائي فعّله، والبطارية ← بدون قيود، وقفل التطبيق في الأخيرة';
+  if (has(['oppo', 'realme', 'oneplus'])) return 'أوبو/ريلمي/ون بلس: البطارية ← السماح بالنشاط في الخلفية، وفعّل التشغيل التلقائي';
+  if (has(['vivo', 'iqoo'])) return 'فيفو: إدارة التطبيقات ← التشغيل التلقائي، والبطارية ← السماح بالنشاط في الخلفية';
+  if (has(['samsung'])) return 'سامسونج: البطارية ← حدود الاستخدام في الخلفية ← أزل مسلم من التطبيقات النائمة، واجعل البطارية غير مقيدة';
+  if (has(['infinix', 'tecno', 'itel'])) return 'إنفينيكس/تكنو: مدير الهاتف ← التشغيل التلقائي، وقفل التطبيق في الأخيرة، والبطارية بدون قيود';
+  return 'فعّل التشغيل التلقائي إن وُجد، واجعل البطارية "بدون قيود"، وقفل التطبيق في الأخيرة';
 }
