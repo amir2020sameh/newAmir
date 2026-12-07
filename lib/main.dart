@@ -63,6 +63,7 @@ class S extends ChangeNotifier {
   bool b(String k, bool d) => p.getBool(k) ?? d;
   int n(String k, int d) => p.getInt(k) ?? d;
   double f(String k, double d) => p.getDouble(k) ?? d;
+  void bump() => notifyListeners();
   void set(String k, Object v) {
     if (v is bool) p.setBool(k, v);
     if (v is int) p.setInt(k, v);
@@ -114,9 +115,10 @@ void setLocalTz() {
 Future<void> initNotif() async {
   tzd.initializeTimeZones();
   setLocalTz();
-  await np.initialize(const InitializationSettings(
-      android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-      iOS: DarwinInitializationSettings()));
+  await np.initialize(
+      const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher'), iOS: DarwinInitializationSettings()),
+      onDidReceiveNotificationResponse: notifTap,
+      onDidReceiveBackgroundNotificationResponse: notifTap);
   final an = np.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
   await an?.requestNotificationsPermission();
   try {
@@ -143,7 +145,7 @@ class _Life with WidgetsBindingObserver {
 
 String lastErr = '';
 
-Future<void> sched(int id, String t, String b, DateTime w, NotificationDetails det) async {
+Future<void> sched(int id, String t, String b, DateTime w, NotificationDetails det, [String? payload]) async {
   for (final md in [
     ...AndroidScheduleMode.values.where((m) => m.name == 'alarmClock'),
     AndroidScheduleMode.exactAllowWhileIdle,
@@ -152,7 +154,8 @@ Future<void> sched(int id, String t, String b, DateTime w, NotificationDetails d
     try {
       await np.zonedSchedule(id, t, b, tz.TZDateTime.from(w, tz.local), det,
           uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
-          androidScheduleMode: md);
+          androidScheduleMode: md,
+          payload: payload);
       return;
     } catch (e) {
       lastErr = '${md.name}: $e';
@@ -164,8 +167,16 @@ NotificationDetails adhanND(String snd) => NotificationDetails(
     android: AndroidNotificationDetails(snd.isEmpty ? 'adhan_default' : 'adhan_silent', 'الأذان',
         importance: Importance.max,
         priority: Priority.max,
-        playSound: snd.isEmpty),
+        playSound: snd.isEmpty,
+        actions: const [AndroidNotificationAction('prayed', 'صليت ✅', cancelNotification: true)]),
     iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true));
+
+const remND = NotificationDetails(
+    android: AndroidNotificationDetails('prayer_remind', 'تذكير الصلاة',
+        importance: Importance.high,
+        priority: Priority.high,
+        actions: [AndroidNotificationAction('prayed', 'صليت ✅', cancelNotification: true)]),
+    iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true));
 
 Future<String> diag() async {
   final an = np.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
@@ -216,15 +227,16 @@ Future<void> _reschedule() async {
       await adhanCh.invokeMethod('cancel', {'id': 5000 + i});
     } catch (_) {}
   }
-  Future<void> at(int id, String t, String b, DateTime w, [NotificationDetails? det]) async {
+  Future<void> at(int id, String t, String b, DateTime w, [NotificationDetails? det, String? pl]) async {
     if (!w.isAfter(now)) return;
-    await sched(id, t, b, w, det ?? nd);
+    await sched(id, t, b, w, det ?? nd, pl);
   }
 
   final lat = s.p.getDouble('lat') ?? 30.0444, lng = s.p.getDouble('lng') ?? 31.2357;
   final snd = s.p.getString('adhanSound') ?? '';
   final ad = adhanND(snd);
-  for (var d = 0; d < (Platform.isIOS ? 4 : 10); d++) {
+  final rem = Platform.isIOS ? [20] : [10, 25, 45];
+  for (var d = 0; d < (Platform.isIOS ? 3 : 7); d++) {
     final day = DateTime(now.year, now.month, now.day + d);
     if (s.b('morning', true)) {
       await at(1000 + d * 2, 'أذكار الصباح', 'حان وقت أذكار الصباح ☀️', day.add(Duration(minutes: s.n('mTime', 360))));
@@ -239,7 +251,17 @@ Future<void> _reschedule() async {
       for (final e in l.entries) {
         final w = e.value.toLocal();
         if (snd.isNotEmpty && w.isAfter(now)) await nativeSchedule(5000 + d * 10 + k, w, snd);
-        await at(d * 10 + k++, 'حان الآن موعد أذان ${e.key}', 'حيّ على الصلاة', w, ad);
+        final nid = nidOf(day, k);
+        final dk0 = dayKey(day);
+        final pl = '$dk0|$k|$nid';
+        final done = (((s.p.getInt('pray_$dk0') ?? 0) >> k) & 1) == 1;
+        await at(nid, 'حان الآن موعد أذان ${e.key}', 'حيّ على الصلاة', w, ad, pl);
+        if (!done && s.b('remind', true)) {
+          for (var r = 0; r < rem.length; r++) {
+            await at(1000000 + (nid - 100000) * 4 + r, 'هل صليت ${e.key}؟', 'اضغط "صليت" لتأكيد صلاتك', w.add(Duration(minutes: rem[r])), remND, pl);
+          }
+        }
+        k++;
       }
     }
   }
@@ -415,6 +437,16 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   S.i.p = await SharedPreferences.getInstance();
   WidgetsBinding.instance.addObserver(_Life());
+  if (Platform.isAndroid && S.i.p.getString('adhanSound') == null) {
+    try {
+      final mf = await AssetManifest.loadFromAssetBundle(rootBundle);
+      final l = mf.listAssets().where((a) => a.startsWith('assets/sounds/')).toList()..sort();
+      if (l.isNotEmpty) {
+        final pick = l.firstWhere((a) => a.contains('makkah'), orElse: () => l.first);
+        S.i.p.setString('adhanSound', pick.split('/').last.split('.').first);
+      }
+    } catch (_) {}
+  }
   await initNotif();
   reschedule();
   runApp(const App());
@@ -657,7 +689,7 @@ class _SPS extends State<SoundPicker> {
       RadioListTile<String>(title: const Text('صوت النظام'), value: '', groupValue: cur, onChanged: sel),
       for (final a in ids)
         RadioListTile<String>(
-            title: Text(nm(a).replaceAll('_', ' ')),
+            title: Text(soundNames[nm(a)] ?? nm(a).replaceAll('_', ' ')),
             subtitle: a.startsWith('file:') ? const Text('أضفته أنت') : null,
             value: a.startsWith('file:') ? a : nm(a),
             groupValue: cur,
@@ -737,6 +769,7 @@ class Home extends StatelessWidget {
       ('بعد الصلاة', Icons.mosque_rounded, green, const Adhkar('أذكار بعد الصلاة')),
       ('أذكار النوم', Icons.bedtime_rounded, const Color(0xFF3F7BD6), const Adhkar('أذكار النوم')),
       ('كل الأذكار', Icons.list_alt_rounded, const Color(0xFF2E9E6B), const Cats()),
+      ('صلواتي', Icons.check_circle_outline_rounded, const Color(0xFF43A047), const PrayersPage()),
       ('حاسبة الزكاة', Icons.calculate_rounded, const Color(0xFF26A69A), const ZakatPage()),
       ('المصحف', Icons.menu_book_rounded, const Color(0xFFB8860B), const SurahList()),
       ('مواقيت الصلاة', Icons.access_time_filled_rounded, const Color(0xFFD9534F), const PrayerPage()),
@@ -1334,6 +1367,7 @@ class Settings extends StatelessWidget {
               SwitchListTile(title: const Text('تذكير أذكار المساء'), value: s.b('evening', true), onChanged: (v) { s.set('evening', v); reschedule(); }),
               ListTile(title: const Text('وقت أذكار المساء'), trailing: Text(t(s.n('eTime', 1020))), onTap: () => pick(c, 'eTime', 1020)),
               SwitchListTile(title: const Text('إشعارات أوقات الصلاة'), subtitle: const Text('افتح صفحة المواقيت مرة لتحديد موقعك'), value: s.b('adhan', true), onChanged: (v) { s.set('adhan', v); reschedule(); }),
+              SwitchListTile(title: const Text('تذكير تأكيد الصلاة (زر "صليت")'), value: s.b('remind', true), onChanged: (v) { s.set('remind', v); reschedule(); }),
               ListTile(
                 title: const Text('طريقة حساب المواقيت'),
                 trailing: DropdownButton<int>(
@@ -1594,6 +1628,151 @@ class _ZS extends State<ZakatPage> {
             Text(p <= 0 ? 'أدخل سعر الجرام' : due ? 'الزكاة الواجبة: ${(total * .025).toStringAsFixed(2)}' : 'لم يبلغ النصاب', style: const TextStyle(fontSize: 24, color: gold, fontWeight: FontWeight.bold)),
             const SizedBox(height: 10),
             const Text('الزكاة 2.5% بعد مرور حول هجري كامل على المال. حاسبة تقريبية، راجع أهل العلم عند الحاجة.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13)),
+          ])),
+        ]));
+  }
+}
+
+const soundNames = {
+  'athan_makkah': 'أذان مكة المكرمة',
+  'athan_mishary_alafasi': 'أذان مشاري العفاسي',
+  'athan_abed_albase6': 'أذان عبد الباسط عبد الصمد',
+  'athan_mohammad_almenshawy': 'أذان محمد صديق المنشاوي',
+  'athan_mohammad_ref3at': 'أذان محمد رفعت',
+  'athan_nasser_alqatami': 'أذان ناصر القطامي',
+  'athan_mansoor_az_zahrani': 'أذان منصور الزهراني',
+  'athan_al_fajer_malek_chebae': 'أذان الفجر — مالك شعبان',
+};
+
+const prayerNames = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
+String dayKey(DateTime d) => d.toString().substring(0, 10);
+int nidOf(DateTime d, int k) => DateTime.utc(d.year, d.month, d.day).difference(DateTime.utc(2024)).inDays * 10 + k + 100000;
+
+Future<void> cancelReminders(DateTime d, int k) async {
+  final nid = nidOf(d, k);
+  try {
+    await np.cancel(nid);
+    for (var r = 0; r < 4; r++) {
+      await np.cancel(1000000 + (nid - 100000) * 4 + r);
+    }
+  } catch (_) {}
+}
+
+@pragma('vm:entry-point')
+Future<void> notifTap(NotificationResponse r) async {
+  if (r.actionId != 'prayed') return;
+  final p = (r.payload ?? '').split('|');
+  if (p.length < 3) return;
+  final sp = await SharedPreferences.getInstance();
+  await sp.reload();
+  final key = 'pray_${p[0]}';
+  await sp.setInt(key, (sp.getInt(key) ?? 0) | (1 << (int.tryParse(p[1]) ?? 0)));
+  final nid = int.tryParse(p[2]) ?? 0;
+  final n = FlutterLocalNotificationsPlugin();
+  for (var i = 0; i < 4; i++) {
+    await n.cancel(1000000 + (nid - 100000) * 4 + i);
+  }
+  S.i.bump();
+}
+
+class PrayersPage extends StatefulWidget {
+  const PrayersPage({super.key});
+  @override
+  State<PrayersPage> createState() => _PPS();
+}
+
+class _PPS extends State<PrayersPage> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) refresh();
+  }
+
+  void refresh() => S.i.p.reload().then((_) {
+        if (mounted) setState(() {});
+      });
+
+  int mask(DateTime d) => S.i.p.getInt('pray_${dayKey(d)}') ?? 0;
+  int count(int m) => List.generate(5, (i) => (m >> i) & 1).fold(0, (a, b) => a + b);
+
+  Future<void> toggle(int k) async {
+    final d = DateTime.now();
+    final m = mask(d) ^ (1 << k);
+    await S.i.p.setInt('pray_${dayKey(d)}', m);
+    if (((m >> k) & 1) == 1) {
+      if (S.i.b('vib', true)) HapticFeedback.mediumImpact();
+      await cancelReminders(d, k);
+    }
+    if (mounted) setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext c) {
+    final now = DateTime.now();
+    final m = mask(now), n = count(m);
+    return pg(
+        c,
+        'صلواتي',
+        ListView(padding: const EdgeInsets.all(16), children: [
+          Fx(
+              0,
+              G(
+                  child: Row(children: [
+                SizedBox(
+                    width: 80,
+                    height: 80,
+                    child: Stack(alignment: Alignment.center, children: [
+                      TweenAnimationBuilder<double>(
+                          tween: Tween(end: n / 5),
+                          duration: const Duration(milliseconds: 500),
+                          builder: (_, v, __) => SizedBox(width: 80, height: 80, child: CircularProgressIndicator(value: v, strokeWidth: 8, color: gold, backgroundColor: Colors.white12))),
+                      Text('$n/5', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                    ])),
+                const SizedBox(width: 16),
+                Expanded(child: Text(n == 5 ? 'أتممت صلوات اليوم، تقبّل الله منك 🤍' : 'اضغط على كل صلاة بعد أن تؤديها لتأكيدها', style: const TextStyle(fontSize: 17))),
+              ]))),
+          const SizedBox(height: 12),
+          for (var k = 0; k < 5; k++)
+            Fx(
+                k + 1,
+                Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: G(
+                        color: ((m >> k) & 1) == 1 ? green.withOpacity(.35) : null,
+                        onTap: () => toggle(k),
+                        child: Row(children: [
+                          Expanded(child: Text(prayerNames[k], style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600))),
+                          AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 250),
+                              transitionBuilder: (w, a) => ScaleTransition(scale: a, child: w),
+                              child: ((m >> k) & 1) == 1
+                                  ? const Icon(Icons.check_circle_rounded, key: ValueKey(1), color: gold, size: 34)
+                                  : const Icon(Icons.radio_button_unchecked, key: ValueKey(0), size: 34)),
+                        ])))),
+          const SizedBox(height: 8),
+          G(
+              child: Column(children: [
+            const Text('آخر 7 أيام'),
+            const SizedBox(height: 10),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+              for (var i = 6; i >= 0; i--)
+                Column(children: [
+                  Text('${count(mask(now.subtract(Duration(days: i))))}', style: const TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 18)),
+                  Text('${now.subtract(Duration(days: i)).day}', style: const TextStyle(fontSize: 12)),
+                ]),
+            ]),
           ])),
         ]));
   }
