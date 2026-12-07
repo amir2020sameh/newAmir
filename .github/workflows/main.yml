@@ -50,6 +50,11 @@ jobs:
           <resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/*,@mipmap/*,@drawable/*" />
           K
           mkdir -p sounds
+          git clone --depth 1 https://github.com/abodehq/Athan-MP3 /tmp/athan || echo "adhan repo unavailable"
+          for f in "Athan Makkah" "Athan Mishary Alafasi" "Athan Abed Albase6" "Athan Mohammad Almenshawy" "Athan Mohammad Ref3at" "Athan Nasser Alqatami" "Athan Mansoor Az-Zahrani" "Athan Al-fajer - Malek chebae"; do
+            n=$(echo "$f" | tr 'A-Z' 'a-z' | tr -c 'a-z0-9\n' '_' | tr -s '_')
+            [ -f "/tmp/athan/Sounds/$f.mp3" ] && cp "/tmp/athan/Sounds/$f.mp3" "sounds/$n.mp3" || true
+          done
           if [ -f sounds/links.txt ]; then
             while read -r name url; do
               if [[ -n "$name" && -n "$url" && "$name" != \#* ]]; then
@@ -61,8 +66,7 @@ jobs:
             sudo apt-get install -y -qq ffmpeg
             for f in sounds/*.mp3; do
               n=$(basename "$f" .mp3 | tr 'A-Z' 'a-z' | tr -c 'a-z0-9_\n' '_')
-              ffmpeg -loglevel error -y -i "$f" -ac 1 -b:a 64k "assets/sounds/$n.mp3" || cp "$f" "assets/sounds/$n.mp3"
-              cp "assets/sounds/$n.mp3" "android/app/src/main/res/raw/$n.mp3"
+              ffmpeg -loglevel error -y -i "$f" -vn -map_metadata -1 -ac 1 -b:a 48k "assets/sounds/$n.mp3" || cp "$f" "assets/sounds/$n.mp3"
             done
           fi
           sed -i 's/^flutter:/flutter:\n  assets:\n    - assets\/sounds\//' pubspec.yaml
@@ -251,10 +255,11 @@ jobs:
                           if (sound.startsWith("file:")) {
                               p.setDataSource(sound.substring(5))
                           } else {
-                              val id = resources.getIdentifier(sound, "raw", packageName)
-                              val afd = resources.openRawResourceFd(id)
-                              p.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-                              afd.close()
+                              val f = java.io.File(cacheDir, sound + ".mp3")
+                              if (!f.exists()) {
+                                  assets.open("flutter_assets/assets/sounds/" + sound + ".mp3").use { inp -> f.outputStream().use { out -> inp.copyTo(out) } }
+                              }
+                              p.setDataSource(f.absolutePath)
                           }
                           p.prepare()
                       } catch (e: Exception) {
