@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as m;
@@ -337,6 +338,63 @@ const sections = <String, List<Zikr>>{
     Zikr('لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ', 10),
     Zikr('لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ', 10),
     Zikr('سُبْحَانَ اللَّهِ وَالْحَمْدُ لِلَّهِ وَلَا إِلَٰهَ إِلَّا اللَّهُ وَاللَّهُ أَكْبَرُ', 10),
+  ],
+  'أذكار الصلاة': [
+    Zikr('سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ، وَتَبَارَكَ اسْمُكَ، وَتَعَالَىٰ جَدُّكَ، وَلَا إِلَٰهَ غَيْرُكَ', 1),
+    Zikr('سُبْحَانَ رَبِّيَ الْعَظِيمِ', 3),
+    Zikr('سَمِعَ اللَّهُ لِمَنْ حَمِدَهُ، رَبَّنَا وَلَكَ الْحَمْدُ', 1),
+    Zikr('سُبْحَانَ رَبِّيَ الْأَعْلَىٰ', 3),
+    Zikr('رَبِّ اغْفِرْ لِي، رَبِّ اغْفِرْ لِي', 1),
+    Zikr('التَّحِيَّاتُ لِلَّهِ وَالصَّلَوَاتُ وَالطَّيِّبَاتُ، السَّلَامُ عَلَيْكَ أَيُّهَا النَّبِيُّ وَرَحْمَةُ اللَّهِ وَبَرَكَاتُهُ، السَّلَامُ عَلَيْنَا وَعَلَىٰ عِبَادِ اللَّهِ الصَّالِحِينَ، أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا اللَّهُ وَأَشْهَدُ أَنَّ مُحَمَّدًا عَبْدُهُ وَرَسُولُهُ', 1),
+    Zikr('اللَّهُمَّ صَلِّ عَلَىٰ مُحَمَّدٍ وَعَلَىٰ آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَىٰ إِبْرَاهِيمَ وَعَلَىٰ آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ، اللَّهُمَّ بَارِكْ عَلَىٰ مُحَمَّدٍ وَعَلَىٰ آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَىٰ إِبْرَاهِيمَ وَعَلَىٰ آلِ إِبْرَاهِيمَ، إِنَّكَ حَمِيدٌ مَجِيدٌ', 1),
+    Zikr('اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ عَذَابِ جَهَنَّمَ، وَمِنْ عَذَابِ الْقَبْرِ، وَمِنْ فِتْنَةِ الْمَحْيَا وَالْمَمَاتِ، وَمِنْ شَرِّ فِتْنَةِ الْمَسِيحِ الدَّجَّالِ', 1),
+  ],
+  'دعاء الاستخارة': [
+    Zikr('اللَّهُمَّ إِنِّي أَسْتَخِيرُكَ بِعِلْمِكَ، وَأَسْتَقْدِرُكَ بِقُدْرَتِكَ، وَأَسْأَلُكَ مِنْ فَضْلِكَ الْعَظِيمِ، فَإِنَّكَ تَقْدِرُ وَلَا أَقْدِرُ، وَتَعْلَمُ وَلَا أَعْلَمُ، وَأَنْتَ عَلَّامُ الْغُيُوبِ. اللَّهُمَّ إِنْ كُنْتَ تَعْلَمُ أَنَّ هَذَا الْأَمْرَ خَيْرٌ لِي فِي دِينِي وَمَعَاشِي وَعَاقِبَةِ أَمْرِي فَاقْدُرْهُ لِي وَيَسِّرْهُ لِي ثُمَّ بَارِكْ لِي فِيهِ، وَإِنْ كُنْتَ تَعْلَمُ أَنَّ هَذَا الْأَمْرَ شَرٌّ لِي فِي دِينِي وَمَعَاشِي وَعَاقِبَةِ أَمْرِي فَاصْرِفْهُ عَنِّي وَاصْرِفْنِي عَنْهُ، وَاقْدُرْ لِيَ الْخَيْرَ حَيْثُ كَانَ ثُمَّ أَرْضِنِي بِهِ', 1),
+  ],
+  'أذكار الصيام ورمضان': [
+    Zikr('ذَهَبَ الظَّمَأُ وَابْتَلَّتِ الْعُرُوقُ وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ', 1),
+    Zikr('اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي', 3),
+    Zikr('اللَّهُمَّ أَهِلَّهُ عَلَيْنَا بِالْأَمْنِ وَالْإِيمَانِ وَالسَّلَامَةِ وَالْإِسْلَامِ، رَبِّي وَرَبُّكَ اللَّهُ', 1),
+  ],
+  'أذكار المطر والرعد': [
+    Zikr('اللَّهُمَّ صَيِّبًا نَافِعًا', 3),
+    Zikr('مُطِرْنَا بِفَضْلِ اللَّهِ وَرَحْمَتِهِ', 1),
+    Zikr('سُبْحَانَ الَّذِي يُسَبِّحُ الرَّعْدُ بِحَمْدِهِ وَالْمَلَائِكَةُ مِنْ خِيفَتِهِ', 1),
+  ],
+  'المريض والميت': [
+    Zikr('لَا بَأْسَ طَهُورٌ إِنْ شَاءَ اللَّهُ', 1),
+    Zikr('إِنَّا لِلَّهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ، اللَّهُمَّ أْجُرْنِي فِي مُصِيبَتِي وَأَخْلِفْ لِي خَيْرًا مِنْهَا', 1),
+    Zikr('اللَّهُمَّ اغْفِرْ لَهُ وَارْحَمْهُ وَعَافِهِ وَاعْفُ عَنْهُ', 1),
+    Zikr('السَّلَامُ عَلَيْكُمْ أَهْلَ الدِّيَارِ مِنَ الْمُؤْمِنِينَ وَالْمُسْلِمِينَ، وَإِنَّا إِنْ شَاءَ اللَّهُ بِكُمْ لَاحِقُونَ، نَسْأَلُ اللَّهَ لَنَا وَلَكُمُ الْعَافِيَةَ', 1),
+  ],
+  'العطاس والغضب': [
+    Zikr('الْحَمْدُ لِلَّهِ', 1),
+    Zikr('يَرْحَمُكَ اللَّهُ', 1),
+    Zikr('يَهْدِيكُمُ اللَّهُ وَيُصْلِحُ بَالَكُمْ', 1),
+    Zikr('أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ', 3),
+  ],
+  'دعاء الوالدين والأهل': [
+    Zikr('رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا', 1),
+    Zikr('رَبَّنَا هَبْ لَنَا مِنْ أَزْوَاجِنَا وَذُرِّيَّاتِنَا قُرَّةَ أَعْيُنٍ وَاجْعَلْنَا لِلْمُتَّقِينَ إِمَامًا', 1),
+    Zikr('رَبِّ اجْعَلْنِي مُقِيمَ الصَّلَاةِ وَمِنْ ذُرِّيَّتِي، رَبَّنَا وَتَقَبَّلْ دُعَاءِ', 1),
+  ],
+  'الرزق والدين والعلم': [
+    Zikr('اللَّهُمَّ اكْفِنِي بِحَلَالِكَ عَنْ حَرَامِكَ وَأَغْنِنِي بِفَضْلِكَ عَمَّنْ سِوَاكَ', 1),
+    Zikr('اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا وَرِزْقًا طَيِّبًا وَعَمَلًا مُتَقَبَّلًا', 1),
+    Zikr('رَبِّ زِدْنِي عِلْمًا', 3),
+    Zikr('اللَّهُمَّ انْفَعْنِي بِمَا عَلَّمْتَنِي وَعَلِّمْنِي مَا يَنْفَعُنِي وَزِدْنِي عِلْمًا', 1),
+  ],
+  'الأدعية القرآنية': [
+    Zikr('رَبَّنَا ظَلَمْنَا أَنفُسَنَا وَإِن لَّمْ تَغْفِرْ لَنَا وَتَرْحَمْنَا لَنَكُونَنَّ مِنَ الْخَاسِرِينَ', 1),
+    Zikr('رَبَّنَا لَا تُؤَاخِذْنَا إِن نَّسِينَا أَوْ أَخْطَأْنَا', 1),
+    Zikr('رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِن لَّدُنكَ رَحْمَةً ۚ إِنَّكَ أَنتَ الْوَهَّابُ', 1),
+    Zikr('رَبَّنَا اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ الْحِسَابُ', 1),
+    Zikr('حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ', 3),
+  ],
+  'الحج والعمرة': [
+    Zikr('لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لَا شَرِيكَ لَكَ', 3),
+    Zikr('رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ', 7),
   ],
   'أدعية متنوعة': [
     Zikr('رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ', 1),
@@ -679,6 +737,7 @@ class Home extends StatelessWidget {
       ('بعد الصلاة', Icons.mosque_rounded, green, const Adhkar('أذكار بعد الصلاة')),
       ('أذكار النوم', Icons.bedtime_rounded, const Color(0xFF3F7BD6), const Adhkar('أذكار النوم')),
       ('كل الأذكار', Icons.list_alt_rounded, const Color(0xFF2E9E6B), const Cats()),
+      ('حاسبة الزكاة', Icons.calculate_rounded, const Color(0xFF26A69A), const ZakatPage()),
       ('المصحف', Icons.menu_book_rounded, const Color(0xFFB8860B), const SurahList()),
       ('مواقيت الصلاة', Icons.access_time_filled_rounded, const Color(0xFFD9534F), const PrayerPage()),
       ('القبلة', Icons.explore_rounded, const Color(0xFF16A085), const QiblaPage()),
@@ -701,11 +760,15 @@ class Home extends StatelessWidget {
           child: Column(children: [
             const Float(),
             const Text('السلام عليكم ورحمة الله', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
+            const SizedBox(height: 6),
+            Text(hijriNow(), style: const TextStyle(color: Colors.white70)),
+            const SizedBox(height: 10),
             const Text('اسم الله اليوم', style: TextStyle(color: Colors.white70)),
             Text(name, style: const TextStyle(color: gold, fontSize: 34, fontWeight: FontWeight.bold)),
           ]),
         ),
+        const SizedBox(height: 16),
+        const NextPrayer(),
         const SizedBox(height: 16),
         GridView.count(
           crossAxisCount: 2,
@@ -868,6 +931,17 @@ class SurahList extends StatelessWidget {
   }
 }
 
+const reciters = <String, String>{
+  'عبد الرحمن السديس — الحرم المكي': 'Abdurrahmaan_As-Sudais_192kbps',
+  'سعود الشريم — الحرم المكي': 'Saood_ash-Shuraym_128kbps',
+  'ماهر المعيقلي — الحرم المكي': 'Maher_AlMuaiqly_128kbps',
+  'مشاري العفاسي': 'Alafasy_128kbps',
+  'عبد الباسط عبد الصمد': 'Abdul_Basit_Murattal_192kbps',
+  'محمود خليل الحصري': 'Husary_128kbps',
+  'محمد صديق المنشاوي': 'Minshawy_Murattal_128kbps',
+  'ياسر الدوسري': 'Yasser_Ad-Dussary_128kbps',
+};
+
 class MushafPage extends StatefulWidget {
   final int page;
   const MushafPage(this.page, {super.key});
@@ -877,7 +951,11 @@ class MushafPage extends StatefulWidget {
 
 class _MPS extends State<MushafPage> {
   late final pc = PageController(initialPage: widget.page - 1);
+  final ap = AudioPlayer();
   late int cur = widget.page;
+  bool playing = false;
+  int run = 0;
+
   @override
   void initState() {
     super.initState();
@@ -886,37 +964,100 @@ class _MPS extends State<MushafPage> {
 
   @override
   void dispose() {
+    run++;
+    ap.dispose();
     pc.dispose();
     super.dispose();
   }
 
+  String url(int s, int v) =>
+      'https://everyayah.com/data/${reciters.values.elementAt(S.i.n('reciter', 0))}/${s.toString().padLeft(3, '0')}${v.toString().padLeft(3, '0')}.mp3';
+
+  Future<void> togglePlay() async {
+    if (playing) {
+      run++;
+      await ap.stop();
+      setState(() => playing = false);
+      return;
+    }
+    final my = ++run;
+    setState(() => playing = true);
+    var pg = cur;
+    try {
+      while (my == run && pg <= 604) {
+        for (final d in quran.getPageData(pg)) {
+          final s = d['surah'] as int, a = d['start'] as int, b = d['end'] as int;
+          for (var v = a; v <= b; v++) {
+            if (my != run) return;
+            await ap.play(UrlSource(url(s, v)));
+            await ap.onPlayerComplete.first.timeout(const Duration(minutes: 3));
+          }
+        }
+        if (my != run) return;
+        pg++;
+        if (pg <= 604 && mounted) pc.animateToPage(pg - 1, duration: const Duration(milliseconds: 400), curve: Curves.easeOut);
+      }
+    } catch (_) {
+      if (mounted && my == run) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّر تشغيل الصوت، تأكد من الإنترنت')));
+      }
+    }
+    if (mounted && my == run) setState(() => playing = false);
+  }
+
+  Future<void> pickReciter() async {
+    final i = await showDialog<int>(
+        context: context,
+        builder: (c) => SimpleDialog(title: const Text('اختر القارئ'), children: [
+              for (var k = 0; k < reciters.length; k++)
+                SimpleDialogOption(
+                    onPressed: () => Navigator.pop(c, k),
+                    child: Text(reciters.keys.elementAt(k), style: TextStyle(fontSize: 16, color: k == S.i.n('reciter', 0) ? gold : null))),
+            ]));
+    if (i != null) {
+      S.i.set('reciter', i);
+      if (playing) await togglePlay();
+    }
+  }
+
+  TextStyle st(double f) => TextStyle(fontFamily: 'QuranFont', fontSize: f, height: 1.9, color: dk(context) ? Colors.white : const Color(0xFF1B1B1B));
+
   Widget one(int pg) {
-    final fs = S.i.f('fs', 22) + 2;
-    final kids = <Widget>[];
+    final spans = <InlineSpan>[];
     for (final d in quran.getPageData(pg)) {
       final s = d['surah'] as int, a = d['start'] as int, b = d['end'] as int;
       if (a == 1) {
-        kids.add(Container(
-            width: double.infinity,
-            margin: const EdgeInsets.symmetric(vertical: 8),
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(border: Border.all(color: gold), borderRadius: BorderRadius.circular(14), color: gold.withOpacity(.12)),
-            child: Text('سورة ${quran.getSurahNameArabic(s)}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, color: gold, fontWeight: FontWeight.bold))));
-        if (s != 1 && s != 9) {
-          kids.add(const Text('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, height: 2)));
-        }
+        spans.add(TextSpan(text: 'سُورَةُ ${quran.getSurahNameArabic(s)}\n', style: const TextStyle(color: gold, fontWeight: FontWeight.bold)));
+        if (s != 1 && s != 9) spans.add(const TextSpan(text: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\n'));
       }
       final sb = StringBuffer();
       for (var v = a; v <= b; v++) {
         sb.write('${quran.getVerse(s, v, verseEndSymbol: true)} ');
       }
-      kids.add(Text(sb.toString(), textAlign: TextAlign.justify, style: TextStyle(fontSize: fs, height: 2.3)));
+      spans.add(TextSpan(text: sb.toString()));
     }
-    return ListView(padding: const EdgeInsets.all(14), children: [
-      G(child: Column(children: kids)),
-      const SizedBox(height: 8),
-      Text('$pg', textAlign: TextAlign.center, style: const TextStyle(color: gold, fontSize: 18)),
-    ]);
+    return LayoutBuilder(builder: (c, bc) {
+      final w = bc.maxWidth - 52, h = bc.maxHeight - 76;
+      var lo = 12.0, hi = 42.0;
+      for (var i = 0; i < 9; i++) {
+        final mid = (lo + hi) / 2;
+        final tp = TextPainter(text: TextSpan(style: st(mid), children: spans), textDirection: TextDirection.rtl, textAlign: TextAlign.justify)..layout(maxWidth: w);
+        if (tp.height <= h) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      return Padding(
+          padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+          child: Column(children: [
+            Expanded(
+                child: G(
+                    pad: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    child: Center(child: Text.rich(TextSpan(style: st(lo), children: spans), textAlign: TextAlign.justify, textDirection: TextDirection.rtl)))),
+            Padding(padding: const EdgeInsets.only(top: 4), child: Text('$pg', style: const TextStyle(color: gold, fontSize: 16))),
+          ]));
+    });
   }
 
   Future<void> goTo() async {
@@ -945,7 +1086,11 @@ class _MPS extends State<MushafPage> {
           },
           itemBuilder: (_, i) => one(i + 1),
         ),
-        a: [IconButton(icon: const Icon(Icons.search_rounded), onPressed: goTo)],
+        a: [
+          IconButton(icon: const Icon(Icons.record_voice_over_rounded), onPressed: pickReciter),
+          IconButton(icon: Icon(playing ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded, color: gold, size: 30), onPressed: togglePlay),
+          IconButton(icon: const Icon(Icons.search_rounded), onPressed: goTo),
+        ],
       );
 }
 
@@ -1325,4 +1470,131 @@ String tip(String b) {
   if (has(['samsung'])) return 'سامسونج: البطارية ← حدود الاستخدام في الخلفية ← أزل مسلم من التطبيقات النائمة، واجعل البطارية غير مقيدة';
   if (has(['infinix', 'tecno', 'itel'])) return 'إنفينيكس/تكنو: مدير الهاتف ← التشغيل التلقائي، وقفل التطبيق في الأخيرة، والبطارية بدون قيود';
   return 'فعّل التشغيل التلقائي إن وُجد، واجعل البطارية "بدون قيود"، وقفل التطبيق في الأخيرة';
+}
+
+const hMonths = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
+
+String hijriNow() {
+  final n = DateTime.now();
+  final jd = DateTime.utc(n.year, n.month, n.day).millisecondsSinceEpoch ~/ 86400000 + 2440588;
+  var l = jd - 1948440 + 10632;
+  final nn = (l - 1) ~/ 10631;
+  l = l - 10631 * nn + 354;
+  final j = ((10985 - l) ~/ 5316) * ((50 * l) ~/ 17719) + (l ~/ 5670) * ((43 * l) ~/ 15238);
+  l = l - ((30 - j) ~/ 15) * ((17719 * j) ~/ 50) - (j ~/ 16) * ((15238 * j) ~/ 43) + 29;
+  final m = (24 * l) ~/ 709;
+  final d = l - (709 * m) ~/ 24;
+  final y = 30 * nn + j - 30;
+  return '$d ${hMonths[m - 1]} $y هـ (تقريبي)';
+}
+
+class NextPrayer extends StatefulWidget {
+  const NextPrayer({super.key});
+  @override
+  State<NextPrayer> createState() => _NPS();
+}
+
+class _NPS extends State<NextPrayer> {
+  Timer? tm;
+  String name = '';
+  Duration left = Duration.zero;
+  double frac = 0;
+
+  void calc() {
+    final c = Coordinates(S.i.p.getDouble('lat') ?? 30.0444, S.i.p.getDouble('lng') ?? 31.2357);
+    final now = DateTime.now();
+    final list = <MapEntry<String, DateTime>>[];
+    for (var k = -1; k <= 1; k++) {
+      final tt = timesFor(c, DateTime(now.year, now.month, now.day + k));
+      for (final e in {'الفجر': tt.fajr, 'الظهر': tt.dhuhr, 'العصر': tt.asr, 'المغرب': tt.maghrib, 'العشاء': tt.isha}.entries) {
+        list.add(MapEntry(e.key, e.value.toLocal()));
+      }
+    }
+    list.sort((a, b) => a.value.compareTo(b.value));
+    final nx = list.firstWhere((e) => e.value.isAfter(now));
+    final pv = list.lastWhere((e) => !e.value.isAfter(now));
+    name = nx.key;
+    left = nx.value.difference(now);
+    frac = (now.difference(pv.value).inSeconds / nx.value.difference(pv.value).inSeconds).clamp(0.0, 1.0).toDouble();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    calc();
+    tm = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(calc);
+    });
+  }
+
+  @override
+  void dispose() {
+    tm?.cancel();
+    super.dispose();
+  }
+
+  String two(int n) => n.toString().padLeft(2, '0');
+
+  @override
+  Widget build(BuildContext c) => Fx(
+      1,
+      G(
+          child: Row(children: [
+        SizedBox(
+            width: 74,
+            height: 74,
+            child: Stack(alignment: Alignment.center, children: [
+              SizedBox(width: 74, height: 74, child: CircularProgressIndicator(value: frac, strokeWidth: 6, color: gold, backgroundColor: Colors.white12)),
+              const Icon(Icons.access_time_filled_rounded, color: gold),
+            ])),
+        const SizedBox(width: 16),
+        Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('الصلاة القادمة: $name', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          Text('${two(left.inHours)}:${two(left.inMinutes % 60)}:${two(left.inSeconds % 60)}', style: const TextStyle(fontSize: 30, color: gold, fontWeight: FontWeight.bold, letterSpacing: 2)),
+        ])),
+      ])));
+}
+
+class ZakatPage extends StatefulWidget {
+  const ZakatPage({super.key});
+  @override
+  State<ZakatPage> createState() => _ZS();
+}
+
+class _ZS extends State<ZakatPage> {
+  final cashC = TextEditingController(), goldC = TextEditingController(), priceC = TextEditingController();
+  double v(TextEditingController c) => double.tryParse(c.text.replaceAll(',', '.')) ?? 0;
+
+  Widget f(String l, TextEditingController k) => Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextField(
+          controller: k,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(labelText: l, filled: true, border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none))));
+
+  @override
+  Widget build(BuildContext c) {
+    final p = v(priceC), total = v(cashC) + v(goldC) * p, nisab = 85 * p;
+    final due = p > 0 && total >= nisab;
+    return pg(
+        c,
+        'حاسبة الزكاة',
+        ListView(padding: const EdgeInsets.all(16), children: [
+          f('المال النقدي والمدخرات', cashC),
+          f('الذهب بالجرام (عيار 24)', goldC),
+          f('سعر جرام الذهب عيار 24', priceC),
+          G(
+              child: Column(children: [
+            Text('إجمالي المال: ${total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 18)),
+            Text('النصاب (85 جرام ذهب): ${nisab.toStringAsFixed(2)}', style: const TextStyle(fontSize: 18)),
+            const SizedBox(height: 10),
+            Text(p <= 0 ? 'أدخل سعر الجرام' : due ? 'الزكاة الواجبة: ${(total * .025).toStringAsFixed(2)}' : 'لم يبلغ النصاب', style: const TextStyle(fontSize: 24, color: gold, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
+            const Text('الزكاة 2.5% بعد مرور حول هجري كامل على المال. حاسبة تقريبية، راجع أهل العلم عند الحاجة.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13)),
+          ])),
+        ]));
+  }
 }
