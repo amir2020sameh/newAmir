@@ -6,12 +6,68 @@ on:
     branches: [main]
 
 jobs:
+  data:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Fetch tafsir (Muyassar) and hadith data
+        run: |
+          python3 - <<'PYD'
+          import json, urllib.request, concurrent.futures as cf, os
+          os.makedirs('assets/data', exist_ok=True)
+          def get(u):
+              for _ in range(3):
+                  try:
+                      return urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'x'}), timeout=60).read()
+                  except Exception:
+                      pass
+              return None
+          B = 'https://raw.githubusercontent.com/spa5k/tafsir_api/main/tafsir/ar-tafsir-muyassar/%d.json'
+          def one(s):
+              b = get(B % s)
+              return s, (json.loads(b) if b else [])
+          tafsir = {}
+          with cf.ThreadPoolExecutor(8) as ex:
+              for s, l in ex.map(one, range(1, 115)):
+                  for it in l:
+                      tafsir['%d:%d' % (s, it['ayah'])] = it['text'].strip()
+          print('tafsir ayahs', len(tafsir))
+          if len(tafsir) > 6000:
+              json.dump(tafsir, open('assets/data/tafsir.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+          H = 'https://raw.githubusercontent.com/fawazahmed0/hadith-api/1/editions/ara-%s.min.json'
+          for name in ['nawawi', 'qudsi', 'bukhari', 'muslim']:
+              b = get(H % name)
+              if not b:
+                  print('missing', name)
+                  continue
+              out = []
+              for h in json.loads(b)['hadiths']:
+                  n = h['hadithnumber']
+                  n = int(n) if float(n).is_integer() else n
+                  out.append([n, h['text'].strip()])
+              json.dump(out, open('assets/data/hadith_%s.json' % name, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+              print(name, len(out))
+          PYD
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appdata
+          path: assets/data
+
   build:
+    needs: data
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+
+      - name: Download app data
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: appdata
+          path: assets/data
 
       - uses: actions/setup-java@v4
         with:
@@ -44,7 +100,7 @@ jobs:
           cp /tmp/main.dart lib/main.dart
           flutter pub add adhan geolocator shared_preferences flutter_compass quran timezone audioplayers file_picker:^8.1.2 path_provider permission_handler url_launcher flutter_local_notifications:17.2.4
           flutter pub add --dev flutter_launcher_icons
-          mkdir -p assets/sounds android/app/src/main/res/raw
+          mkdir -p assets/sounds assets/data android/app/src/main/res/raw
           cat > android/app/src/main/res/raw/keep.xml <<'K'
           <?xml version="1.0" encoding="utf-8"?>
           <resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/*,@mipmap/*,@drawable/*" />
@@ -69,7 +125,7 @@ jobs:
               ffmpeg -loglevel error -y -i "$f" -vn -map_metadata -1 -ac 1 -b:a 48k "assets/sounds/$n.mp3" || cp "$f" "assets/sounds/$n.mp3"
             done
           fi
-          sed -i 's/^flutter:/flutter:\n  assets:\n    - assets\/sounds\//' pubspec.yaml
+          sed -i 's/^flutter:/flutter:\n  assets:\n    - assets\/sounds\/\n    - assets\/data\//' pubspec.yaml
           mkdir -p assets/fonts
           curl -fsSL -o assets/fonts/Quran.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiriquran/AmiriQuran-Regular.ttf || echo "font download failed"
           python3 - <<'PYF'
@@ -452,6 +508,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Download app data
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: appdata
+          path: assets/data
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -462,6 +525,12 @@ jobs:
           flutter create . --platforms ios --project-name muslim_app --org com.muslim
           cp /tmp/main.dart lib/main.dart
           flutter pub add adhan geolocator shared_preferences flutter_compass quran timezone audioplayers file_picker:^8.1.2 path_provider permission_handler url_launcher flutter_local_notifications:17.2.4
+          mkdir -p assets/data
+          python3 - <<'PYA'
+          s = open('pubspec.yaml').read()
+          s = s.replace('\nflutter:\n', '\nflutter:\n  assets:\n    - assets/data/\n', 1)
+          open('pubspec.yaml', 'w').write(s)
+          PYA
           mkdir -p assets/fonts
           curl -fsSL -o assets/fonts/Quran.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiriquran/AmiriQuran-Regular.ttf || echo "font download failed"
           python3 - <<'PYF'
