@@ -290,16 +290,41 @@ const common = [
   Zikr('اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ', 10),
 ];
 
+const moreAll = [
+  Zikr('اللَّهُمَّ عَافِنِي فِي بَدَنِي، اللَّهُمَّ عَافِنِي فِي سَمْعِي، اللَّهُمَّ عَافِنِي فِي بَصَرِي، لَا إِلَٰهَ إِلَّا أَنْتَ', 3),
+  Zikr('اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْكُفْرِ وَالْفَقْرِ، وَأَعُوذُ بِكَ مِنْ عَذَابِ الْقَبْرِ، لَا إِلَٰهَ إِلَّا أَنْتَ', 3),
+  Zikr('اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي دِينِي وَدُنْيَايَ وَأَهْلِي وَمَالِي، اللَّهُمَّ اسْتُرْ عَوْرَاتِي وَآمِنْ رَوْعَاتِي، اللَّهُمَّ احْفَظْنِي مِنْ بَيْنِ يَدَيَّ وَمِنْ خَلْفِي وَعَنْ يَمِينِي وَعَنْ شِمَالِي وَمِنْ فَوْقِي، وَأَعُوذُ بِعَظَمَتِكَ أَنْ أُغْتَالَ مِنْ تَحْتِي', 1),
+  Zikr('يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ وَلَا تَكِلْنِي إِلَىٰ نَفْسِي طَرْفَةَ عَيْنٍ', 1),
+  Zikr('سُبْحَانَ اللَّهِ وَبِحَمْدِهِ عَدَدَ خَلْقِهِ وَرِضَا نَفْسِهِ وَزِنَةَ عَرْشِهِ وَمِدَادَ كَلِمَاتِهِ', 3),
+  Zikr('أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ', 3),
+  Zikr('لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ', 10),
+];
+const moreM = [
+  Zikr('أَصْبَحْنَا عَلَىٰ فِطْرَةِ الْإِسْلَامِ، وَعَلَىٰ كَلِمَةِ الْإِخْلَاصِ، وَعَلَىٰ دِينِ نَبِيِّنَا مُحَمَّدٍ ﷺ، وَعَلَىٰ مِلَّةِ أَبِينَا إِبْرَاهِيمَ حَنِيفًا مُسْلِمًا وَمَا كَانَ مِنَ الْمُشْرِكِينَ', 1),
+  Zikr('اللَّهُمَّ إِنِّي أَصْبَحْتُ أُشْهِدُكَ وَأُشْهِدُ حَمَلَةَ عَرْشِكَ وَمَلَائِكَتَكَ وَجَمِيعَ خَلْقِكَ أَنَّكَ أَنْتَ اللَّهُ لَا إِلَٰهَ إِلَّا أَنْتَ وَحْدَكَ لَا شَرِيكَ لَكَ، وَأَنَّ مُحَمَّدًا عَبْدُكَ وَرَسُولُكَ', 4),
+  Zikr('اللَّهُمَّ مَا أَصْبَحَ بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لَا شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ', 1),
+  Zikr('اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا وَرِزْقًا طَيِّبًا وَعَمَلًا مُتَقَبَّلًا', 1),
+];
+const moreE = [
+  Zikr('أَمْسَيْنَا عَلَىٰ فِطْرَةِ الْإِسْلَامِ، وَعَلَىٰ كَلِمَةِ الْإِخْلَاصِ، وَعَلَىٰ دِينِ نَبِيِّنَا مُحَمَّدٍ ﷺ، وَعَلَىٰ مِلَّةِ أَبِينَا إِبْرَاهِيمَ حَنِيفًا مُسْلِمًا وَمَا كَانَ مِنَ الْمُشْرِكِينَ', 1),
+  Zikr('اللَّهُمَّ إِنِّي أَمْسَيْتُ أُشْهِدُكَ وَأُشْهِدُ حَمَلَةَ عَرْشِكَ وَمَلَائِكَتَكَ وَجَمِيعَ خَلْقِكَ أَنَّكَ أَنْتَ اللَّهُ لَا إِلَٰهَ إِلَّا أَنْتَ وَحْدَكَ لَا شَرِيكَ لَكَ، وَأَنَّ مُحَمَّدًا عَبْدُكَ وَرَسُولُكَ', 4),
+  Zikr('اللَّهُمَّ مَا أَمْسَىٰ بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لَا شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ', 1),
+];
+
 const sections = <String, List<Zikr>>{
   'أذكار الصباح': [
     Zikr('أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ', 1),
     Zikr('اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ', 1),
     ...common,
+    ...moreM,
+    ...moreAll,
   ],
   'أذكار المساء': [
     Zikr('أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ', 1),
     Zikr('اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ', 1),
     ...common,
+    ...moreE,
+    ...moreAll,
   ],
   'أذكار بعد الصلاة': [
     Zikr('أَسْتَغْفِرُ اللَّهَ', 3),
@@ -769,6 +794,11 @@ class Home extends StatelessWidget {
       ('بعد الصلاة', Icons.mosque_rounded, green, const Adhkar('أذكار بعد الصلاة')),
       ('أذكار النوم', Icons.bedtime_rounded, const Color(0xFF3F7BD6), const Adhkar('أذكار النوم')),
       ('كل الأذكار', Icons.list_alt_rounded, const Color(0xFF2E9E6B), const Cats()),
+      ('قصص الأنبياء', Icons.auto_stories_rounded, const Color(0xFFEF6C00), const StoriesPage()),
+      ('الأحاديث', Icons.format_quote_rounded, const Color(0xFF5C6BC0), const HadithPage()),
+      ('تعليم الأطفال', Icons.child_care_rounded, const Color(0xFFFF7043), const KidsPage()),
+      ('ورد اليوم', Icons.event_available_rounded, const Color(0xFF00897B), const WirdPage()),
+      ('تفسير القرآن', Icons.lightbulb_rounded, const Color(0xFFFBC02D), TafsirPage(S.i.n('lastPage', 1))),
       ('صلواتي', Icons.check_circle_outline_rounded, const Color(0xFF43A047), const PrayersPage()),
       ('حاسبة الزكاة', Icons.calculate_rounded, const Color(0xFF26A69A), const ZakatPage()),
       ('المصحف', Icons.menu_book_rounded, const Color(0xFFB8860B), const SurahList()),
@@ -802,6 +832,10 @@ class Home extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         const NextPrayer(),
+        const SizedBox(height: 16),
+        const DailyAyah(),
+        const SizedBox(height: 16),
+        const DailyHadith(),
         const SizedBox(height: 16),
         GridView.count(
           crossAxisCount: 2,
@@ -1120,6 +1154,7 @@ class _MPS extends State<MushafPage> {
           itemBuilder: (_, i) => one(i + 1),
         ),
         a: [
+          IconButton(icon: const Icon(Icons.lightbulb_outline_rounded), onPressed: () => Navigator.push(c, MaterialPageRoute(builder: (_) => TafsirPage(cur)))),
           IconButton(icon: const Icon(Icons.record_voice_over_rounded), onPressed: pickReciter),
           IconButton(icon: Icon(playing ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded, color: gold, size: 30), onPressed: togglePlay),
           IconButton(icon: const Icon(Icons.search_rounded), onPressed: goTo),
@@ -1774,6 +1809,561 @@ class _PPS extends State<PrayersPage> with WidgetsBindingObserver {
                 ]),
             ]),
           ])),
+        ]));
+  }
+}
+
+// ================= بيانات التفسير والحديث =================
+Map<String, dynamic>? _tafsir;
+Future<Map<String, dynamic>> tafsirDb() async {
+  if (_tafsir != null) return _tafsir!;
+  try {
+    _tafsir = jsonDecode(await rootBundle.loadString('assets/data/tafsir.json')) as Map<String, dynamic>;
+  } catch (_) {
+    _tafsir = {};
+  }
+  return _tafsir!;
+}
+
+Future<List<dynamic>> hadithDb(String name) async {
+  try {
+    return jsonDecode(await rootBundle.loadString('assets/data/hadith_$name.json')) as List<dynamic>;
+  } catch (_) {
+    return [];
+  }
+}
+
+String strip(String s) => s.replaceAll(RegExp('[\u064B-\u065F\u0670\u0640]'), '');
+
+Future<void> showTafsir(BuildContext c, int s, int v) async {
+  final db = await tafsirDb();
+  if (!c.mounted) return;
+  showDialog(
+      context: c,
+      builder: (d) => AlertDialog(
+            title: Text('تفسير ${quran.getSurahNameArabic(s)} آية $v'),
+            content: SingleChildScrollView(child: Text(db['$s:$v']?.toString() ?? 'بيانات التفسير غير متاحة', style: const TextStyle(fontSize: 17, height: 1.8))),
+            actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('إغلاق'))],
+          ));
+}
+
+void showHadith(BuildContext c, String book, dynamic h) => showDialog(
+    context: c,
+    builder: (d) => AlertDialog(
+          title: Text('$book — ${h[0]}'),
+          content: SingleChildScrollView(child: SelectableText('${h[1]}', style: const TextStyle(fontSize: 19, height: 2))),
+          actions: [TextButton(onPressed: () => Navigator.pop(d), child: const Text('إغلاق'))],
+        ));
+
+int dayNo() {
+  final n = DateTime.now();
+  return DateTime.utc(n.year, n.month, n.day).difference(DateTime.utc(2024)).inDays;
+}
+
+(int, int) ayahOfIndex(int i) {
+  for (var s = 1; s <= 114; s++) {
+    final n = quran.getVerseCount(s);
+    if (i < n) return (s, i + 1);
+    i -= n;
+  }
+  return (1, 1);
+}
+
+class DailyAyah extends StatelessWidget {
+  const DailyAyah({super.key});
+  @override
+  Widget build(BuildContext c) {
+    final (s, v) = ayahOfIndex((dayNo() * 997 + 123) % 6236);
+    return Fx(
+        2,
+        G(
+            child: Column(children: [
+          const Text('آية اليوم', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 16)),
+          const SizedBox(height: 8),
+          Text(quran.getVerse(s, v, verseEndSymbol: true), textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'QuranFont', fontSize: 24, height: 2)),
+          Text('سورة ${quran.getSurahNameArabic(s)} — آية $v', style: const TextStyle(fontSize: 13)),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            TextButton.icon(onPressed: () => showTafsir(c, s, v), icon: const Icon(Icons.lightbulb_outline), label: const Text('التفسير')),
+            TextButton.icon(
+                onPressed: () => Navigator.push(c, MaterialPageRoute(builder: (_) => MushafPage(quran.getPageNumber(s, v)))),
+                icon: const Icon(Icons.menu_book),
+                label: const Text('في المصحف')),
+          ]),
+        ])));
+  }
+}
+
+class DailyHadith extends StatelessWidget {
+  const DailyHadith({super.key});
+  @override
+  Widget build(BuildContext c) => FutureBuilder<List<dynamic>>(
+      future: hadithDb('nawawi'),
+      builder: (_, sn) {
+        final l = sn.data ?? [];
+        if (l.isEmpty) return const SizedBox.shrink();
+        final h = l[dayNo() % l.length];
+        return Fx(
+            3,
+            G(
+                onTap: () => showHadith(c, 'الأربعون النووية', h),
+                child: Column(children: [
+                  const Text('حديث اليوم', style: TextStyle(color: gold, fontWeight: FontWeight.bold, fontSize: 16)),
+                  const SizedBox(height: 8),
+                  Text('${h[1]}', maxLines: 6, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, height: 1.9)),
+                  const SizedBox(height: 4),
+                  Text('الأربعون النووية — حديث ${h[0]}', style: const TextStyle(fontSize: 13)),
+                ])));
+      });
+}
+
+// ================= تفسير القرآن =================
+class TafsirPage extends StatefulWidget {
+  final int page;
+  const TafsirPage(this.page, {super.key});
+  @override
+  State<TafsirPage> createState() => _TFS();
+}
+
+class _TFS extends State<TafsirPage> {
+  late int cp = widget.page;
+  Map<String, dynamic>? db;
+
+  @override
+  void initState() {
+    super.initState();
+    tafsirDb().then((d) {
+      if (mounted) setState(() => db = d);
+    });
+  }
+
+  @override
+  Widget build(BuildContext c) {
+    final d = db;
+    Widget body;
+    if (d == null) {
+      body = const Center(child: CircularProgressIndicator(color: gold));
+    } else if (d.isEmpty) {
+      body = const Center(child: Text('بيانات التفسير غير متاحة في هذه النسخة'));
+    } else {
+      final kids = <Widget>[
+        const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('التفسير الميسر — مجمع الملك فهد لطباعة المصحف الشريف', textAlign: TextAlign.center, style: TextStyle(fontSize: 12))),
+      ];
+      for (final p in quran.getPageData(cp)) {
+        final s = p['surah'] as int, a = p['start'] as int, b = p['end'] as int;
+        for (var v = a; v <= b; v++) {
+          kids.add(Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: G(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(quran.getVerse(s, v, verseEndSymbol: true), style: const TextStyle(fontFamily: 'QuranFont', fontSize: 24, height: 2)),
+                Text('سورة ${quran.getSurahNameArabic(s)} — آية $v', style: const TextStyle(color: gold, fontSize: 13)),
+                const Divider(),
+                Text(d['$s:$v']?.toString() ?? '', style: const TextStyle(fontSize: 17, height: 1.8)),
+              ]))));
+        }
+      }
+      body = ListView(padding: const EdgeInsets.all(12), children: kids);
+    }
+    return pg(c, 'تفسير صفحة $cp', body, a: [
+      IconButton(icon: const Icon(Icons.chevron_right_rounded), onPressed: cp > 1 ? () => setState(() => cp--) : null),
+      IconButton(icon: const Icon(Icons.chevron_left_rounded), onPressed: cp < 604 ? () => setState(() => cp++) : null),
+    ]);
+  }
+}
+
+// ================= ورد اليوم =================
+class WirdPage extends StatefulWidget {
+  const WirdPage({super.key});
+  @override
+  State<WirdPage> createState() => _WS();
+}
+
+class _WS extends State<WirdPage> {
+  int get days => S.i.n('wirdDays', 30);
+  DateTime get start {
+    var s = S.i.p.getString('wirdStart');
+    if (s == null) {
+      s = dayKey(DateTime.now());
+      S.i.p.setString('wirdStart', s);
+    }
+    return DateTime.parse(s);
+  }
+
+  int get ppd => (604 / days).ceil();
+  int get idx {
+    final n = DateTime.now(), st = start;
+    return DateTime.utc(n.year, n.month, n.day).difference(DateTime.utc(st.year, st.month, st.day)).inDays;
+  }
+
+  bool doneOn(DateTime d) => S.i.b('wird_${dayKey(d)}', false);
+
+  @override
+  Widget build(BuildContext c) {
+    final k = idx % days, a = k * ppd + 1, b = m.min(604, a + ppd - 1);
+    final now = DateTime.now(), done = doneOn(now);
+    var streak = 0;
+    for (var i = done ? 0 : 1; i < 60; i++) {
+      if (doneOn(now.subtract(Duration(days: i)))) {
+        streak++;
+      } else {
+        break;
+      }
+    }
+    return pg(
+        c,
+        'ورد اليوم',
+        ListView(padding: const EdgeInsets.all(16), children: [
+          Fx(
+              0,
+              G(
+                  child: Column(children: [
+                Row(children: [
+                  SizedBox(
+                      width: 84,
+                      height: 84,
+                      child: Stack(alignment: Alignment.center, children: [
+                        TweenAnimationBuilder<double>(
+                            tween: Tween(end: (k + 1) / days),
+                            duration: const Duration(milliseconds: 600),
+                            builder: (_, v, __) => SizedBox(width: 84, height: 84, child: CircularProgressIndicator(value: v, strokeWidth: 8, color: gold, backgroundColor: Colors.white12))),
+                        Text('${k + 1}/$days', style: const TextStyle(fontWeight: FontWeight.bold)),
+                      ])),
+                  const SizedBox(width: 16),
+                  Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('ورد اليوم', style: TextStyle(color: gold, fontSize: 16)),
+                    Text(a == b ? 'صفحة $a' : 'من صفحة $a إلى $b', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                    Text('ختمة كل $days يوم — $ppd صفحة يوميًا', style: const TextStyle(fontSize: 13)),
+                  ])),
+                ]),
+                const SizedBox(height: 14),
+                Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [
+                  FilledButton.icon(onPressed: () => Navigator.push(c, MaterialPageRoute(builder: (_) => MushafPage(a))), icon: const Icon(Icons.menu_book_rounded), label: const Text('ابدأ القراءة')),
+                  FilledButton.tonalIcon(onPressed: () => Navigator.push(c, MaterialPageRoute(builder: (_) => TafsirPage(a))), icon: const Icon(Icons.lightbulb_outline), label: const Text('تفسير الورد')),
+                ]),
+              ]))),
+          const SizedBox(height: 12),
+          Fx(
+              1,
+              G(
+                  color: done ? green.withOpacity(.35) : null,
+                  onTap: () {
+                    S.i.set('wird_${dayKey(now)}', !done);
+                    setState(() {});
+                  },
+                  child: Row(children: [
+                    Expanded(child: Text(done ? 'تم ورد اليوم، بارك الله فيك 🤍' : 'اضغط هنا بعد أن تنتهي من ورد اليوم', style: const TextStyle(fontSize: 18))),
+                    Icon(done ? Icons.check_circle_rounded : Icons.radio_button_unchecked, color: gold, size: 34),
+                  ]))),
+          const SizedBox(height: 12),
+          G(
+              child: Column(children: [
+            Text('أيام متتالية: $streak', style: const TextStyle(fontSize: 18, color: gold, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              const Text('مدة الختمة:'),
+              DropdownButton<int>(
+                  value: [7, 10, 15, 20, 30, 60].contains(days) ? days : 30,
+                  items: [for (final d in [7, 10, 15, 20, 30, 60]) DropdownMenuItem(value: d, child: Text('$d يوم'))],
+                  onChanged: (v) {
+                    S.i.set('wirdDays', v!);
+                    S.i.set('wirdStart', dayKey(DateTime.now()));
+                    setState(() {});
+                  }),
+            ]),
+          ])),
+        ]));
+  }
+}
+
+// ================= قصص الأنبياء =================
+const stories = <(String, String)>[
+  ('آدم عليه السلام', 'خلق الله آدم من طين وأسجد له الملائكة تكريمًا، فسجدوا إلا إبليس استكبر فطُرد من رحمة الله. أسكن الله آدم وزوجه الجنة ونهاهما عن الأكل من شجرة معينة، فوسوس لهما الشيطان فأكلا، ثم تابا فتاب الله عليهما وأهبطهما إلى الأرض.\n\n(البقرة 30–39، الأعراف 11–25)'),
+  ('إدريس عليه السلام', 'ذكره الله في القرآن بأنه كان صدّيقًا نبيًّا، ورفعه الله مكانًا عليًّا.\n\n(مريم 56–57)'),
+  ('نوح عليه السلام', 'دعا قومه إلى عبادة الله وحده ألف سنة إلا خمسين عامًا فلم يؤمن معه إلا قليل. أمره الله ببناء السفينة وسخر منه قومه، ثم جاء الطوفان فنجا نوح ومن آمن معه، وأُغرق الكافرون.\n\n(هود 25–49، العنكبوت 14، سورة نوح)'),
+  ('هود عليه السلام', 'أُرسل إلى قوم عاد الذين أعطاهم الله قوة وبسطة في الخلق فاغتروا بها وكذّبوه، فأهلكهم الله بريح صرصر عاتية، ونجّى هودًا والذين آمنوا معه.\n\n(الأعراف 65–72، هود 50–60، الحاقة 6–8)'),
+  ('صالح عليه السلام', 'أُرسل إلى ثمود، فطلبوا آية، فأخرج الله لهم الناقة، وأمرهم ألا يمسوها بسوء، لكنهم عقروها فأخذتهم الصيحة فأصبحوا في ديارهم جاثمين.\n\n(الأعراف 73–79، هود 61–68)'),
+  ('إبراهيم عليه السلام', 'دعا أباه وقومه إلى ترك الأصنام وحطّم أصنامهم، فألقوه في النار فجعلها الله بردًا وسلامًا عليه. رزقه الله إسماعيل وإسحاق، وبنى هو وابنه إسماعيل الكعبة، وابتُلي بذبح ابنه ففداه الله بذبح عظيم.\n\n(الأنبياء 51–73، الصافات 99–113، البقرة 124–131)'),
+  ('لوط عليه السلام', 'أُرسل إلى قومه الذين كانوا يأتون فاحشة لم يسبقهم بها أحد من العالمين، فأصروا وكذّبوه، فنجّاه الله وأهله إلا امرأته، وأمطر على قومه حجارة من سجّيل.\n\n(الأعراف 80–84، هود 69–83)'),
+  ('إسماعيل عليه السلام', 'ابن إبراهيم عليهما السلام، وصفه الله بأنه كان صادق الوعد. شارك أباه في رفع قواعد البيت، وحين رأى أبوه في المنام أنه يذبحه قال: يا أبت افعل ما تؤمر ستجدني إن شاء الله من الصابرين.\n\n(الصافات 100–111، البقرة 127، مريم 54)'),
+  ('إسحاق ويعقوب عليهما السلام', 'بشّرت الملائكة إبراهيم وزوجه بإسحاق ومن وراء إسحاق يعقوب. وأوصى يعقوب أبناءه عند موته بعبادة الله وحده، فقالوا: نعبد إلهك وإله آبائك إبراهيم وإسماعيل وإسحاق إلهًا واحدًا.\n\n(هود 71، البقرة 132–133)'),
+  ('يوسف عليه السلام', 'رأى في منامه أحد عشر كوكبًا والشمس والقمر له ساجدين، فحسده إخوته وألقوه في الجب، فالتقطته قافلة وبيع في مصر. راودته امرأة العزيز فاستعصم فسُجن ظلمًا، ثم فسّر رؤيا الملك فجعله على خزائن الأرض، وجمع الله شمله بأهله وعفا عن إخوته.\n\n(سورة يوسف)'),
+  ('أيوب عليه السلام', 'ابتلاه الله في جسده وماله وأهله فصبر، ونادى ربه: أني مسّني الضر وأنت أرحم الراحمين، فاستجاب له وكشف ضره وآتاه أهله ومثلهم معهم رحمة منه.\n\n(الأنبياء 83–84، ص 41–44)'),
+  ('شعيب عليه السلام', 'أُرسل إلى أهل مدين وكانوا يطففون الكيل والميزان، فدعاهم إلى عبادة الله والعدل في المعاملة، فكذّبوه فأخذتهم الرجفة فأصبحوا في دارهم جاثمين.\n\n(الأعراف 85–93، هود 84–95)'),
+  ('موسى عليه السلام', 'وُلد في زمن فرعون الذي كان يذبّح أبناء بني إسرائيل، فألقته أمه في اليم بوحي من الله فالتقطه آل فرعون ورُبّي في قصره. خرج إلى مدين وتزوج، وفي طريق عودته كلّمه ربه عند الطور وأرسله إلى فرعون بآيات منها العصا واليد، فكذّب فرعون، فنجّى الله موسى وقومه وفلق لهم البحر وأغرق فرعون وجنوده.\n\n(طه 9–98، القصص 3–43، الشعراء 10–68)'),
+  ('هارون عليه السلام', 'أخو موسى، سأل موسى ربه أن يجعله وزيرًا له يشدّ به أزره فأجاب الله دعاءه، وبقي في بني إسرائيل حين ذهب موسى لميقات ربه، ونهاهم عن عبادة العجل.\n\n(طه 25–36 و90–94)'),
+  ('داود عليه السلام', 'آتاه الله الملك والحكمة وفصل الخطاب، وألان له الحديد، وسخّر معه الجبال والطير تسبّح، وقتل جالوت، وآتاه الزبور.\n\n(ص 17–26، سبأ 10–11، البقرة 251)'),
+  ('سليمان عليه السلام', 'ورث النبوة عن أبيه داود، وسخّر الله له الريح والجن والطير، وعلّمه منطق الطير. ومن قصته النملة التي نبّهت قومها، وقصته مع ملكة سبأ التي أسلمت معه لله رب العالمين.\n\n(النمل 15–44، ص 30–40)'),
+  ('يونس عليه السلام', 'أُرسل إلى أهل نينوى فذهب مغاضبًا قبل أن يُؤذن له، فركب السفينة وأُلقي في البحر فالتقمه الحوت، فنادى في الظلمات: لا إله إلا أنت سبحانك إني كنت من الظالمين، فنجّاه الله، وآمن قومه.\n\n(الأنبياء 87–88، الصافات 139–148)'),
+  ('زكريا ويحيى عليهما السلام', 'نادى زكريا ربه نداءً خفيًّا وطلب ولدًا يرثه، فبشّره الله بيحيى، وآتاه الحكم صبيًّا، وكان برًّا بوالديه تقيًّا ولم يكن جبّارًا عصيًّا.\n\n(مريم 2–15، آل عمران 38–41)'),
+  ('عيسى عليه السلام', 'وُلد من مريم العذراء بكلمة من الله دون أب، وتكلّم في المهد، وأيّده الله بالمعجزات بإذنه: يُبرئ الأكمه والأبرص ويُحيي الموتى. دعا بني إسرائيل إلى عبادة الله وحده، وبشّر بنبي يأتي من بعده اسمه أحمد، ورفعه الله إليه.\n\n(آل عمران 45–59، مريم 16–36، المائدة 110–118، الصف 6)'),
+  ('محمد ﷺ', 'خاتم الأنبياء والمرسلين، وُلد في مكة، ونزل عليه الوحي في غار حراء: اقرأ باسم ربك الذي خلق. دعا إلى التوحيد وصبر على الأذى، وهاجر إلى المدينة، وختم الله به الرسالات وأنزل عليه القرآن هدى للعالمين.\n\n(العلق 1–5، الأحزاب 40، الأنبياء 107)'),
+];
+
+class StoriesPage extends StatelessWidget {
+  const StoriesPage({super.key});
+  @override
+  Widget build(BuildContext c) => pg(
+      c,
+      'قصص الأنبياء',
+      ListView(padding: const EdgeInsets.all(12), children: [
+        const Padding(padding: EdgeInsets.only(bottom: 10), child: Text('ملخصات من القرآن الكريم، وللتفصيل اقرأ السور المذكورة', textAlign: TextAlign.center, style: TextStyle(fontSize: 13))),
+        for (var i = 0; i < stories.length; i++)
+          Fx(
+              i < 8 ? i : 0,
+              Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: G(
+                      onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => StoryPage(stories[i].$1, stories[i].$2))),
+                      child: Row(children: [
+                        CircleAvatar(backgroundColor: gold.withOpacity(.2), child: Text('${i + 1}')),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(stories[i].$1, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600))),
+                      ])))),
+      ]));
+}
+
+class StoryPage extends StatelessWidget {
+  final String name, text;
+  const StoryPage(this.name, this.text, {super.key});
+  @override
+  Widget build(BuildContext c) => pg(c, name, ListView(padding: const EdgeInsets.all(16), children: [G(child: SelectableText(text, style: TextStyle(fontSize: S.i.f('fs', 22) - 2, height: 2.1)))]));
+}
+
+// ================= الأحاديث =================
+class HadithPage extends StatefulWidget {
+  const HadithPage({super.key});
+  @override
+  State<HadithPage> createState() => _HS();
+}
+
+class _HS extends State<HadithPage> {
+  static const books = {'nawawi': 'الأربعون النووية', 'qudsi': 'الأحاديث القدسية', 'bukhari': 'صحيح البخاري', 'muslim': 'صحيح مسلم'};
+  String book = 'nawawi', q = '';
+  List<dynamic> all = [];
+  List<String> norm = [];
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    setState(() => loading = true);
+    final l = (await hadithDb(book)).where((e) => (e[1] as String).isNotEmpty).toList();
+    final nm = l.map((e) => strip(e[1] as String)).toList();
+    if (mounted) {
+      setState(() {
+        all = l;
+        norm = nm;
+        loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext c) {
+    final qq = strip(q.trim());
+    final idx = <int>[for (var i = 0; i < all.length; i++) if (qq.isEmpty || norm[i].contains(qq) || '${all[i][0]}' == qq) i];
+    return pg(
+        c,
+        'الأحاديث الشريفة',
+        Column(children: [
+          SizedBox(
+              height: 50,
+              child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 8), children: [
+                for (final e in books.entries)
+                  Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                      child: ChoiceChip(
+                          label: Text(e.value),
+                          selected: book == e.key,
+                          onSelected: (_) {
+                            book = e.key;
+                            q = '';
+                            load();
+                          })),
+              ])),
+          Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: TextField(
+                  onChanged: (v) => setState(() => q = v),
+                  decoration: InputDecoration(hintText: 'ابحث في النص أو برقم الحديث...', prefixIcon: const Icon(Icons.search), filled: true, border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none)))),
+          Expanded(
+              child: loading
+                  ? const Center(child: CircularProgressIndicator(color: gold))
+                  : all.isEmpty
+                      ? const Center(child: Text('بيانات الأحاديث غير متاحة في هذه النسخة'))
+                      : ListView.builder(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          itemCount: idx.length,
+                          itemBuilder: (_, i) {
+                            final h = all[idx[i]];
+                            return Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: G(
+                                    onTap: () => showHadith(c, books[book]!, h),
+                                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                      Text('حديث ${h[0]}', style: const TextStyle(color: gold, fontSize: 13)),
+                                      const SizedBox(height: 4),
+                                      Text('${h[1]}', maxLines: 5, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, height: 1.9)),
+                                    ])));
+                          })),
+        ]));
+  }
+}
+
+// ================= تعليم الأطفال =================
+const repOpts = [1, 3, 5, 10];
+
+String memOf(int s) => (S.i.p.getString('mem_$s') ?? '').padRight(quran.getVerseCount(s), '0');
+
+class KidsPage extends StatefulWidget {
+  const KidsPage({super.key});
+  @override
+  State<KidsPage> createState() => _KP();
+}
+
+class _KP extends State<KidsPage> {
+  @override
+  Widget build(BuildContext c) {
+    final ids = [1, ...List.generate(37, (i) => 114 - i)];
+    return pg(
+        c,
+        'تعليم الأطفال',
+        ListView(padding: const EdgeInsets.all(12), children: [
+          Fx(0, const G(child: Text('اسمع الآية ثم كرّرها خلف القارئ، واضغط النجمة ⭐ عندما تحفظها', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, height: 1.8)))),
+          const SizedBox(height: 10),
+          for (var i = 0; i < ids.length; i++)
+            Fx(
+                i < 8 ? i + 1 : 0,
+                Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: G(
+                        onTap: () async {
+                          await Navigator.push(c, MaterialPageRoute(builder: (_) => KidsSurah(ids[i])));
+                          if (mounted) setState(() {});
+                        },
+                        child: Row(children: [
+                          CircleAvatar(backgroundColor: gold.withOpacity(.2), child: Text('${ids[i]}')),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text('سورة ${quran.getSurahNameArabic(ids[i])}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600))),
+                          Text('⭐ ${memOf(ids[i]).split('1').length - 1}/${quran.getVerseCount(ids[i])}', style: const TextStyle(color: gold)),
+                        ])))),
+        ]));
+  }
+}
+
+class KidsSurah extends StatefulWidget {
+  final int s;
+  const KidsSurah(this.s, {super.key});
+  @override
+  State<KidsSurah> createState() => _KS();
+}
+
+class _KS extends State<KidsSurah> {
+  final ap = AudioPlayer();
+  int v = 1, run = 0, rep = 0;
+  bool playing = false;
+  int get n => quran.getVerseCount(widget.s);
+  int get reps => S.i.n('reps', 3);
+
+  @override
+  void dispose() {
+    run++;
+    ap.dispose();
+    super.dispose();
+  }
+
+  void toggleMem() {
+    final m = memOf(widget.s).split('');
+    m[v - 1] = m[v - 1] == '1' ? '0' : '1';
+    S.i.p.setString('mem_${widget.s}', m.join());
+    if (S.i.b('vib', true)) HapticFeedback.mediumImpact();
+    setState(() {});
+  }
+
+  Future<void> play() async {
+    if (playing) {
+      run++;
+      await ap.stop();
+      setState(() => playing = false);
+      return;
+    }
+    final my = ++run;
+    setState(() => playing = true);
+    final u = 'https://everyayah.com/data/Husary_128kbps/${widget.s.toString().padLeft(3, '0')}${v.toString().padLeft(3, '0')}.mp3';
+    try {
+      for (var r = 1; r <= reps && my == run; r++) {
+        setState(() => rep = r);
+        await ap.play(UrlSource(u));
+        await ap.onPlayerComplete.first.timeout(const Duration(minutes: 2));
+      }
+    } catch (_) {
+      if (mounted && my == run) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّر تشغيل الصوت، تأكد من الإنترنت')));
+    }
+    if (mounted && my == run) {
+      setState(() {
+        playing = false;
+        rep = 0;
+      });
+    }
+  }
+
+  void go(int nv) {
+    run++;
+    ap.stop();
+    setState(() {
+      v = nv.clamp(1, n);
+      playing = false;
+      rep = 0;
+    });
+  }
+
+  @override
+  Widget build(BuildContext c) {
+    final mem = memOf(widget.s);
+    final cnt = mem.split('1').length - 1;
+    final isM = mem[v - 1] == '1';
+    return pg(
+        c,
+        'سورة ${quran.getSurahNameArabic(widget.s)}',
+        Column(children: [
+          Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: TweenAnimationBuilder<double>(tween: Tween(end: cnt / n), duration: const Duration(milliseconds: 400), builder: (_, x, __) => LinearProgressIndicator(value: x, minHeight: 10, color: gold)))),
+          if (cnt == n) const Padding(padding: EdgeInsets.all(6), child: Text('ما شاء الله! حفظت السورة كاملة 🌟', style: TextStyle(color: gold, fontSize: 20, fontWeight: FontWeight.bold))),
+          Expanded(
+              child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: G(
+                      color: isM ? green.withOpacity(.3) : null,
+                      child: Center(
+                          child: SingleChildScrollView(
+                              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text('آية $v من $n', style: const TextStyle(color: gold)),
+                        const SizedBox(height: 10),
+                        AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 300),
+                            child: Text(quran.getVerse(widget.s, v, verseEndSymbol: true), key: ValueKey(v), textAlign: TextAlign.center, style: const TextStyle(fontFamily: 'QuranFont', fontSize: 36, height: 2.2))),
+                        if (rep > 0) Text('التكرار $rep من $reps', style: const TextStyle(color: gold, fontSize: 16)),
+                      ])))))),
+          Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 14),
+              child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                IconButton(iconSize: 34, icon: const Icon(Icons.skip_next_rounded), onPressed: v < n ? () => go(v + 1) : null),
+                IconButton(iconSize: 64, color: gold, icon: Icon(playing ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded), onPressed: play),
+                IconButton(iconSize: 34, icon: const Icon(Icons.skip_previous_rounded), onPressed: v > 1 ? () => go(v - 1) : null),
+                IconButton(iconSize: 40, color: gold, icon: Icon(isM ? Icons.star_rounded : Icons.star_border_rounded), onPressed: toggleMem),
+                IconButton(iconSize: 30, icon: const Icon(Icons.lightbulb_outline_rounded), tooltip: 'معنى الآية', onPressed: () => showTafsir(c, widget.s, v)),
+                TextButton(
+                    onPressed: () => setState(() => S.i.set('reps', repOpts[(repOpts.indexOf(reps) + 1) % repOpts.length])),
+                    child: Text('×$reps', style: const TextStyle(fontSize: 18))),
+              ])),
         ]));
   }
 }
