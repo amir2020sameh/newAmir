@@ -177,14 +177,25 @@ NotificationDetails adhanND(String snd) => NotificationDetails(
         actions: const [AndroidNotificationAction('prayed', 'صليت ✅', cancelNotification: true)]),
     iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true));
 
+// قنوات جديدة (v3) بصوت صريح على قناة المنبّه، عشان إعدادات القناة القديمة بتفضل ثابتة على الجهاز
 const soonND = NotificationDetails(
-    android: AndroidNotificationDetails('prayer_soon', 'تنبيه قبل الصلاة', importance: Importance.max, priority: Priority.max),
+    android: AndroidNotificationDetails('prayer_soon_v3', 'تنبيه قبل الصلاة',
+        importance: Importance.max,
+        priority: Priority.max,
+        playSound: true,
+        enableVibration: true,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        category: AndroidNotificationCategory.alarm),
     iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true));
 
 const remND = NotificationDetails(
-    android: AndroidNotificationDetails('prayer_remind2', 'تذكير تأكيد الصلاة',
+    android: AndroidNotificationDetails('prayer_remind_v3', 'تذكير تأكيد الصلاة',
         importance: Importance.max,
         priority: Priority.max,
+        playSound: true,
+        enableVibration: true,
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        category: AndroidNotificationCategory.alarm,
         actions: [AndroidNotificationAction('prayed', 'صليت ✅', cancelNotification: true)]),
     iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true));
 
@@ -231,6 +242,15 @@ Future<void> _reschedule() async {
   const nd = NotificationDetails(
       android: AndroidNotificationDetails('azkar', 'التذكيرات',
           importance: Importance.high, priority: Priority.high));
+  if (!(s.p.getBool('chV3') ?? false)) {
+    try {
+      final an = np.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      for (final c in ['prayer_soon', 'prayer_remind', 'prayer_remind2']) {
+        await an?.deleteNotificationChannel(c);
+      }
+      s.p.setBool('chV3', true);
+    } catch (_) {}
+  }
   await np.cancelAll();
   for (var i = 0; i < 100; i++) {
     try {
