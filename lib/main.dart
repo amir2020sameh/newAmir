@@ -20,6 +20,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 part 'part_a.dart';
 part 'part_b.dart';
+part 'part_c.dart';
 
 const kRepo = String.fromEnvironment('REPO');
 const kBuild = int.fromEnvironment('BUILD', defaultValue: 0);
@@ -274,6 +275,10 @@ Future<void> _reschedule() async {
     if (s.b('evening', true)) {
       await at(1001 + d * 2, 'أذكار المساء', 'حان وقت أذكار المساء 🌙', day.add(Duration(minutes: s.n('eTime', 1020))));
     }
+    if (day.day == DateTime(day.year, day.month + 1, 0).day) {
+      const mb = 'اضغط لمعرفة عدد صلواتك الكاملة والفائتة هذا الشهر';
+      await at(3600000 + d, 'انتهى شهر ${monthNames[day.month - 1]}', mb, day.add(const Duration(hours: 22)), missND(mb), 'month');
+    }
     if (s.b('adhan', true) && lat != null && lng != null) {
       final t = timesFor(Coordinates(lat, lng), day);
       final l = {'الفجر': t.fajr, 'الظهر': t.dhuhr, 'العصر': t.asr, 'المغرب': t.maghrib, 'العشاء': t.isha};
@@ -289,6 +294,10 @@ Future<void> _reschedule() async {
         if (s.b('soon', true)) {
           await at(2000000 + (nid - 100000), 'اقتربت صلاة ${e.key}', 'متبقي 15 دقيقة على أذان ${e.key}', w.subtract(const Duration(minutes: 15)), soonND, pl);
         }
+        if (!done && s.b('missedNotif', true) && d < (Platform.isIOS ? 1 : 2)) {
+          await at(3000000 + (nid - 100000), 'فاتتك صلاة ${e.key}', 'خرج وقتها ولم تؤكد أداءها. صلِّها الآن قضاءً وعلِّم عليها من قسم الصلوات الفائتة',
+              prayerWindows(day)[k].$2, missND('خرج وقتها ولم تؤكد أداءها. صلِّها الآن قضاءً وعلِّم عليها من قسم الصلوات الفائتة'), 'missed');
+        }
         if (!done && s.b('remind', true) && d < (Platform.isIOS ? 1 : 2)) {
           final ends = [t.sunrise, t.asr, t.maghrib, t.isha];
           final cap = k < 4 ? m.min(100, ends[k].toLocal().difference(w).inMinutes - 5) : 100;
@@ -297,6 +306,16 @@ Future<void> _reschedule() async {
           }
         }
         k++;
+      }
+    }
+  }
+  if (s.b('qNotif', true)) {
+    final l = missedList(days: 7);
+    if (l.isNotEmpty) {
+      final body = missedBody(l);
+      for (var d = 0; d < (Platform.isIOS ? 2 : 3); d++) {
+        final day = DateTime(now.year, now.month, now.day + d);
+        await at(3500000 + d, 'صلوات فائتة تنتظر القضاء', body, day.add(Duration(minutes: s.n('qTime', 1200))), missND(body), 'missed');
       }
     }
   }
@@ -508,9 +527,11 @@ void main() async {
       }
     } catch (_) {}
   }
+  trackStartMs();
   await initNotif();
   reschedule();
   runApp(const App());
+  Future.delayed(const Duration(seconds: 3), monthSummaryPrompt);
   coords().then((_) {}, onError: (_) {});
 }
 
