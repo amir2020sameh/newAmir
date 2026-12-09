@@ -249,6 +249,8 @@ const storyRefs = <String, List<(int, int, int)>>{
 };
 
 const podcastId = '1814935686';
+
+const kMuhammadStory = 'https://archive.org/download/prophets_stories_Nabel-ElAwadde/%D9%82%D8%B5%D8%A9%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%B5%D9%84%D9%91%20%D8%A7%D9%84%D9%84%D9%87%20%D8%B9%D9%84%D9%8A%D9%87%20%D9%88%20%D8%B3%D9%84%D9%85.mp3';
 const podcastPage = 'https://podcasts.apple.com/qa/podcast/%D9%82%D8%B5%D8%B5-%D8%A7%D9%84%D8%A3%D9%86%D8%A8%D9%8A%D8%A7%D8%A1/id1814935686';
 
 int epNo(Map m) => int.tryParse(RegExp(r'الحلقة\s*\((\d+)\)').firstMatch('${m['d']}')?.group(1) ?? '') ?? 999;
@@ -335,6 +337,15 @@ class _SPG extends State<StoriesPage> {
   Future<void> load() async {
     setState(() => loading = true);
     final l = await loadEpisodes();
+    l.removeWhere((e) => e['x'] == 1);
+    l.add({
+      't': 'قصة محمد ﷺ — الشيخ نبيل العوضي',
+      'u': kMuhammadStory,
+      's': 0,
+      'd': '',
+      'r': '',
+      'x': 1,
+    });
     if (mounted) {
       setState(() {
         eps = l;
