@@ -490,7 +490,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd build/app/outputs/flutter-apk
-          gh release create "v1.0.${{ github.run_number }}" app-*-release.apk --title "Muslim 1.0.${{ github.run_number }}" --notes "Build ${{ github.run_number }}" --latest
+          gh release create "v1.0.${{ github.run_number }}" app-*-release.apk --title "Muslim 1.0.${{ github.run_number }}" --notes "Build ${{ github.run_number }}. Android: app-arm64-v8a-release.apk لمعظم الهواتف. iOS: muslim-ios-unsigned.ipa (غير موقّع، يحتاج AltStore أو Sideloadly للتثبيت)." --latest
 
   ios:
     needs: build
@@ -541,6 +541,12 @@ jobs:
           mkdir -p Payload
           cp -R build/ios/iphoneos/Runner.app Payload/
           zip -qry muslim-ios-unsigned.ipa Payload
+
+      - name: Keep IPA as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: muslim-ios-ipa
+          path: muslim-ios-unsigned.ipa
 
       - name: Attach to release
         env:
