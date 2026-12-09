@@ -64,6 +64,7 @@ class Home extends StatelessWidget {
       ('تعليم الأطفال', Icons.child_care_rounded, const Color(0xFFFF7043), const KidsPage()),
       ('ورد اليوم', Icons.event_available_rounded, const Color(0xFF00897B), const WirdPage()),
       ('صلواتي', Icons.check_circle_outline_rounded, const Color(0xFF43A047), const PrayersPage()),
+      ('الصلوات الفائتة', Icons.history_rounded, const Color(0xFFE53935), const MissedPage()),
       ('حاسبة الزكاة', Icons.calculate_rounded, const Color(0xFF26A69A), const ZakatPage()),
       ('المصحف', Icons.menu_book_rounded, const Color(0xFFB8860B), const SurahList()),
       ('مواقيت الصلاة', Icons.access_time_filled_rounded, const Color(0xFFD9534F), const PrayerPage()),
@@ -96,6 +97,7 @@ class Home extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         const PrayBanner(),
+        const MissedBanner(),
         const NextPrayer(),
         const SizedBox(height: 16),
         const DailyAyah(),
@@ -669,6 +671,9 @@ class Settings extends StatelessWidget {
               SwitchListTile(title: const Text('تنبيه قبل الصلاة بـ 15 دقيقة'), value: s.b('soon', true), onChanged: (v) { s.set('soon', v); reschedule(); }),
               SwitchListTile(title: const Text('أذان الفجر الخاص (الصلاة خير من النوم)'), value: s.b('fajrSpecial', true), onChanged: (v) { s.set('fajrSpecial', v); reschedule(); }),
               SwitchListTile(title: const Text('تذكير تأكيد الصلاة (زر "صليت")'), value: s.b('remind', true), onChanged: (v) { s.set('remind', v); reschedule(); }),
+              SwitchListTile(title: const Text('تنبيه عند فوات الصلاة'), value: s.b('missedNotif', true), onChanged: (v) { s.set('missedNotif', v); reschedule(); }),
+              SwitchListTile(title: const Text('ملخص يومي بالصلوات الفائتة'), value: s.b('qNotif', true), onChanged: (v) { s.set('qNotif', v); reschedule(); }),
+              ListTile(title: const Text('وقت الملخص اليومي'), trailing: Text(t(s.n('qTime', 1200))), onTap: () => pick(c, 'qTime', 1200)),
               ListTile(
                 title: const Text('طريقة حساب المواقيت'),
                 trailing: DropdownButton<int>(
@@ -953,6 +958,7 @@ Future<void> cancelReminders(DateTime d, int k) async {
   final nid = nidOf(d, k);
   try {
     await np.cancel(nid);
+    await np.cancel(3000000 + (nid - 100000));
     for (var r = 0; r < 12; r++) {
       await np.cancel(1000000 + (nid - 100000) * 12 + r);
     }
@@ -962,7 +968,8 @@ Future<void> cancelReminders(DateTime d, int k) async {
 @pragma('vm:entry-point')
 Future<void> notifTap(NotificationResponse r) async {
   if (r.actionId == null || r.actionId!.isEmpty) {
-    navKey.currentState?.push(MaterialPageRoute(builder: (_) => const PrayersPage()));
+    final pl = r.payload ?? '';
+    navKey.currentState?.push(MaterialPageRoute(builder: (_) => (pl == 'missed' || pl == 'month') ? const MissedPage() : const PrayersPage()));
     return;
   }
   if (r.actionId != 'prayed') return;
@@ -974,6 +981,7 @@ Future<void> notifTap(NotificationResponse r) async {
   await sp.setInt(key, (sp.getInt(key) ?? 0) | (1 << (int.tryParse(p[1]) ?? 0)));
   final nid = int.tryParse(p[2]) ?? 0;
   final n = FlutterLocalNotificationsPlugin();
+  await n.cancel(3000000 + (nid - 100000));
   for (var i = 0; i < 12; i++) {
     await n.cancel(1000000 + (nid - 100000) * 12 + i);
   }
@@ -1014,6 +1022,11 @@ class _PPS extends State<PrayersPage> with WidgetsBindingObserver {
 
   Future<void> toggle(int k) async {
     final d = DateTime.now();
+    if (((mask(d) >> k) & 1) == 0 && !prayerWindows(d)[k].$2.isAfter(d)) {
+      await toggleQada(d, k);
+      if (mounted) setState(() {});
+      return;
+    }
     final m = mask(d) ^ (1 << k);
     await S.i.p.setInt('pray_${dayKey(d)}', m);
     if (((m >> k) & 1) == 1) {
@@ -1026,7 +1039,7 @@ class _PPS extends State<PrayersPage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext c) {
     final now = DateTime.now();
-    final m = mask(now), n = count(m);
+    final m = mask(now) | qadaMask(now), n = count(m);
     return pg(
         c,
         'صلواتي',
@@ -1066,6 +1079,15 @@ class _PPS extends State<PrayersPage> with WidgetsBindingObserver {
                                   ? const Icon(Icons.check_circle_rounded, key: ValueKey(1), color: gold, size: 34)
                                   : const Icon(Icons.radio_button_unchecked, key: ValueKey(0), size: 34)),
                         ])))),
+          const SizedBox(height: 8),
+          G(
+              onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => const MissedPage())),
+              child: Row(children: const [
+                Icon(Icons.history_rounded, color: Colors.redAccent),
+                SizedBox(width: 10),
+                Expanded(child: Text('الصلوات الفائتة وإحصائية الشهر', style: TextStyle(fontSize: 17))),
+                Icon(Icons.chevron_left_rounded),
+              ])),
           const SizedBox(height: 8),
           G(
               child: Column(children: [
