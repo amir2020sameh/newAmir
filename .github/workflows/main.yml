@@ -69,6 +69,9 @@ jobs:
           name: appdata
           path: assets/data
 
+      - name: Check app data
+        run: ls -la assets/data || echo "NO DATA FILES"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
