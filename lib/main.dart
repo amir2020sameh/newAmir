@@ -22,7 +22,6 @@ part 'part_a.dart';
 part 'part_b.dart';
 part 'part_c.dart';
 part 'part_d.dart';
-part 'part_e.dart';
 
 const kRepo = String.fromEnvironment('REPO');
 const kBuild = int.fromEnvironment('BUILD', defaultValue: 0);
