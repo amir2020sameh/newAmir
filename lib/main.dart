@@ -141,19 +141,25 @@ Future<void> nativeSchedule(int id, DateTime w, String snd) async {
   }
 }
 
-Future<void> nativeAlert(int id, DateTime w, String title, String body, [String pray = '']) async {
+bool nativeAlertOk = true;
+
+Future<bool> nativeAlert(int id, DateTime w, String title, String body, [String pray = '']) async {
+  if (!nativeAlertOk) return false;
   try {
-    await adhanCh.invokeMethod('alert', {'id': id, 'at': w.millisecondsSinceEpoch, 'sound': 'chime', 'title': title, 'body': body, 'pray': pray});
+    final r = await adhanCh.invokeMethod('alert', {'id': id, 'at': w.millisecondsSinceEpoch, 'sound': 'chime', 'title': title, 'body': body, 'pray': pray});
+    return r == true;
   } catch (e) {
     lastErr = 'alert: $e';
+    nativeAlertOk = false; // الجزء الأصلي قديم أو غير متاح: نكمل بإشعارات عادية بدل ما نضيّع التنبيهات
+    return false;
   }
 }
 
 Future<void> testAlert() async {
   lastErr = '';
   final w = DateTime.now().add(const Duration(seconds: 10));
-  if (Platform.isAndroid) {
-    await nativeAlert(4997, w, 'تجربة التنبيه', 'لو سمعت صوت التنبيه وظهر هذا الإشعار فالتنبيهات تعمل 👍');
+  nativeAlertOk = true;
+  if (Platform.isAndroid && await nativeAlert(4997, w, 'تجربة التنبيه', 'لو سمعت صوت التنبيه وظهر هذا الإشعار فالتنبيهات تعمل 👍')) {
   } else {
     await sched(4997, 'تجربة التنبيه', 'لو سمعت صوت التنبيه وظهر هذا الإشعار فالتنبيهات تعمل 👍', w, soonND);
   }
@@ -214,7 +220,8 @@ const remND = NotificationDetails(
         playSound: true,
         enableVibration: true,
         audioAttributesUsage: AudioAttributesUsage.alarm,
-        category: AndroidNotificationCategory.alarm),
+        category: AndroidNotificationCategory.alarm,
+        actions: [AndroidNotificationAction('prayed', 'صليت ✅', cancelNotification: true)]),
     iOS: DarwinNotificationDetails(presentAlert: true, presentSound: true));
 
 Future<String> diag() async {
@@ -269,6 +276,7 @@ Future<void> _reschedule() async {
       s.p.setBool('chV3', true);
     } catch (_) {}
   }
+  nativeAlertOk = true;
   await np.cancelAll();
   try {
     await adhanCh.invokeMethod('cancelAll');
@@ -281,11 +289,8 @@ Future<void> _reschedule() async {
   // تنبيه بصوت: على أندرويد عبر المنبّه الأصلي (نفس مسار الأذان المضمون)، وعلى iOS عبر الإشعارات
   Future<void> al(int id, String t, String b, DateTime w, {NotificationDetails? det, String pl = '', String pray = ''}) async {
     if (!w.isAfter(now)) return;
-    if (Platform.isAndroid) {
-      await nativeAlert(id, w, t, b, pray);
-    } else {
-      await sched(id, t, b, w, det ?? missND(b), pl.isEmpty ? null : pl);
-    }
+    if (Platform.isAndroid && await nativeAlert(id, w, t, b, pray)) return;
+    await sched(id, t, b, w, det ?? missND(b), pl.isEmpty ? null : pl);
   }
 
   final lat = s.p.getDouble('lat') ?? 30.0444, lng = s.p.getDouble('lng') ?? 31.2357;
@@ -313,23 +318,24 @@ Future<void> _reschedule() async {
         if (snd.isNotEmpty && w.isAfter(now)) await nativeSchedule(5000 + d * 10 + k, w, k == 0 ? fsnd : snd);
         final nid = nidOf(day, k);
         final x = nid - 100000;
+        final pn = (k == 1 && day.weekday == DateTime.friday) ? 'الجمعة' : e.key;
         final dk0 = dayKey(day);
         final pl = '$dk0|$k|$nid';
         final done = (((s.p.getInt('pray_$dk0') ?? 0) >> k) & 1) == 1;
         await at(nid, 'حان الآن موعد أذان ${e.key}', 'حيّ على الصلاة', w, ad, pl);
         if (s.b('soon', true)) {
-          await al(6000000 + x, 'اقتربت صلاة ${e.key}', 'متبقي 15 دقيقة على أذان ${e.key}', w.subtract(const Duration(minutes: 15)), det: soonND, pl: pl);
+          await al(6000000 + x, 'اقتربت صلاة $pn', 'متبقي 15 دقيقة على أذان ${e.key}', w.subtract(const Duration(minutes: 15)), det: soonND, pl: pl);
         }
         if (!done && s.b('missedNotif', true) && d < (Platform.isIOS ? 1 : 2)) {
           const mbody = 'خرج وقتها ولم تؤكد أداءها. صلِّها الآن قضاءً وعلِّم عليها من قسم الصلوات الفائتة';
-          await al(3000000 + x, 'فاتتك صلاة ${e.key}', mbody, prayerWindows(day)[k].$2, det: missND(mbody), pl: 'missed');
+          await al(3000000 + x, 'فاتتك صلاة $pn', mbody, prayerWindows(day)[k].$2, det: missND(mbody), pl: 'missed');
         }
         if (!done && s.b('remind', true) && d < (Platform.isIOS ? 1 : 2)) {
           final ends = [t.sunrise, t.asr, t.maghrib, t.isha];
           final cap = k < 4 ? m.min(100, ends[k].toLocal().difference(w).inMinutes - 5) : 100;
           final pray = '$dk0|$k|${[for (var r = 0; r < 12; r++) 7000000 + x * 12 + r, 3000000 + x].join(',')}';
           for (var r = 0; r * 10 + 10 <= cap && r < 10; r++) {
-            await al(7000000 + x * 12 + r, 'لم تصلِّ ${e.key} بعد!', 'اضغط "صليت ✅" لتأكيد صلاتك، وإلا سأذكّرك بعد 10 دقائق', w.add(Duration(minutes: 10 * (r + 1))), det: remND, pl: pl, pray: pray);
+            await al(7000000 + x * 12 + r, 'لم تصلِّ $pn بعد!', 'اضغط "صليت ✅" لتأكيد صلاتك، وإلا سأذكّرك بعد 10 دقائق', w.add(Duration(minutes: 10 * (r + 1))), det: remND, pl: pl, pray: pray);
           }
         }
         k++;
@@ -346,13 +352,24 @@ Future<void> _reschedule() async {
       }
     }
   }
-  // تذكير بالصيام قبلها بيوم
-  for (var i = 1; i <= (Platform.isIOS ? 4 : 15); i++) {
+  // تذكير بالصيام قبلها بيوم (ذكي: لو الموعد فات والصيام لسه قدامك يذكّرك مرة واحدة)
+  for (var i = 0; i <= (Platform.isIOS ? 4 : 15); i++) {
     final target = DateTime(now.year, now.month, now.day + i);
     final l = fastingOn(target);
     if (l.isEmpty) continue;
-    final eve = DateTime(now.year, now.month, now.day + i - 1).add(Duration(minutes: s.n('fTime', 1260)));
-    await al(8000000 + dayIdx(target), 'تذكير بصيام الغد 🌙', l.join('\n'), eve, det: missND(l.join('\n')), pl: 'fast');
+    final w = prayerWindows(target);
+    final body = '${l.join('\n')}\nالسحور قبل الفجر (${fmtT(w[0].$1)}) والإفطار عند المغرب (${fmtT(w[3].$1)})';
+    var eve = DateTime(target.year, target.month, target.day - 1).add(Duration(minutes: s.n('fTime', 1260)));
+    if (!eve.isAfter(now)) {
+      final key = 'fl_${dayIdx(target)}';
+      if (now.isBefore(w[0].$1) && !(s.p.getBool(key) ?? false)) {
+        s.p.setBool(key, true);
+        eve = now.add(const Duration(minutes: 1));
+      } else {
+        continue;
+      }
+    }
+    await al(8000000 + dayIdx(target), i == 0 ? 'تذكير بصيام اليوم 🌙' : 'تذكير بصيام الغد 🌙', body, eve, det: missND(body), pl: 'fast');
   }
   // أوقات الصدقة
   for (var d = 0; d < (Platform.isIOS ? 4 : 15); d++) {
