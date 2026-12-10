@@ -65,6 +65,8 @@ class Home extends StatelessWidget {
       ('ورد اليوم', Icons.event_available_rounded, const Color(0xFF00897B), const WirdPage()),
       ('صلواتي', Icons.check_circle_outline_rounded, const Color(0xFF43A047), const PrayersPage()),
       ('الصلوات الفائتة', Icons.history_rounded, const Color(0xFFE53935), const MissedPage()),
+      ('الصيام', Icons.no_food_rounded, const Color(0xFF7E57C2), const FastingPage()),
+      ('الصدقة', Icons.volunteer_activism_rounded, const Color(0xFFEC407A), const SadaqaPage()),
       ('حاسبة الزكاة', Icons.calculate_rounded, const Color(0xFF26A69A), const ZakatPage()),
       ('المصحف', Icons.menu_book_rounded, const Color(0xFFB8860B), const SurahList()),
       ('مواقيت الصلاة', Icons.access_time_filled_rounded, const Color(0xFFD9534F), const PrayerPage()),
@@ -704,6 +706,17 @@ class Settings extends StatelessWidget {
               icon: const Icon(Icons.notifications_active),
               label: const Text('تجربة الأذان بعد 15 ثانية'),
             ),
+            const SizedBox(height: 12),
+            FilledButton.tonalIcon(
+              onPressed: () async {
+                await testAlert();
+                if (c.mounted) {
+                  showDialog(context: c, builder: (_) => const AlertDialog(title: Text('تجربة التنبيه'), content: Text('بعد 10 ثوانٍ سيصلك تنبيه بصوت (نغمة قصيرة) مثل تنبيه قبل الصلاة. اقفل الشاشة أو اترك التطبيق وانتظر.')));
+                }
+              },
+              icon: const Icon(Icons.volume_up_rounded),
+              label: const Text('تجربة تنبيه الصلاة بصوت (بعد 10 ثوانٍ)'),
+            ),
             if (Platform.isAndroid) const SizedBox(height: 12),
             if (Platform.isAndroid)
               FilledButton.tonalIcon(
@@ -815,17 +828,8 @@ String tip(String b) {
 const hMonths = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
 
 String hijriNow() {
-  final n = DateTime.now();
-  final jd = DateTime.utc(n.year, n.month, n.day).millisecondsSinceEpoch ~/ 86400000 + 2440588;
-  var l = jd - 1948440 + 10632;
-  final nn = (l - 1) ~/ 10631;
-  l = l - 10631 * nn + 354;
-  final j = ((10985 - l) ~/ 5316) * ((50 * l) ~/ 17719) + (l ~/ 5670) * ((43 * l) ~/ 15238);
-  l = l - ((30 - j) ~/ 15) * ((17719 * j) ~/ 50) - (j ~/ 16) * ((15238 * j) ~/ 43) + 29;
-  final m = (24 * l) ~/ 709;
-  final d = l - (709 * m) ~/ 24;
-  final y = 30 * nn + j - 30;
-  return '$d ${hMonths[m - 1]} $y هـ (تقريبي)';
+  final h = hijriOf(DateTime.now());
+  return '${h.$1} ${hMonths[h.$2 - 1]} ${h.$3} هـ (تقريبي)';
 }
 
 class NextPrayer extends StatefulWidget {
@@ -955,21 +959,35 @@ String dayKey(DateTime d) => d.toString().substring(0, 10);
 int nidOf(DateTime d, int k) => DateTime.utc(d.year, d.month, d.day).difference(DateTime.utc(2024)).inDays * 10 + k + 100000;
 
 Future<void> cancelReminders(DateTime d, int k) async {
-  final nid = nidOf(d, k);
+  final x = nidOf(d, k) - 100000;
+  final ids = [3000000 + x, for (var r = 0; r < 12; r++) 7000000 + x * 12 + r];
   try {
-    await np.cancel(nid);
-    await np.cancel(3000000 + (nid - 100000));
-    for (var r = 0; r < 12; r++) {
-      await np.cancel(1000000 + (nid - 100000) * 12 + r);
+    await np.cancel(nidOf(d, k));
+    for (final i in ids) {
+      await np.cancel(i);
     }
   } catch (_) {}
+  if (Platform.isAndroid) {
+    for (final i in ids) {
+      try {
+        await adhanCh.invokeMethod('cancel', {'id': i});
+      } catch (_) {}
+    }
+  }
 }
 
 @pragma('vm:entry-point')
 Future<void> notifTap(NotificationResponse r) async {
   if (r.actionId == null || r.actionId!.isEmpty) {
     final pl = r.payload ?? '';
-    navKey.currentState?.push(MaterialPageRoute(builder: (_) => (pl == 'missed' || pl == 'month') ? const MissedPage() : const PrayersPage()));
+    navKey.currentState?.push(MaterialPageRoute(
+        builder: (_) => pl == 'missed' || pl == 'month'
+            ? const MissedPage()
+            : pl == 'fast'
+                ? const FastingPage()
+                : pl == 'sadaqa'
+                    ? const SadaqaPage()
+                    : const PrayersPage()));
     return;
   }
   if (r.actionId != 'prayed') return;
@@ -979,11 +997,11 @@ Future<void> notifTap(NotificationResponse r) async {
   await sp.reload();
   final key = 'pray_${p[0]}';
   await sp.setInt(key, (sp.getInt(key) ?? 0) | (1 << (int.tryParse(p[1]) ?? 0)));
-  final nid = int.tryParse(p[2]) ?? 0;
+  final x = (int.tryParse(p[2]) ?? 100000) - 100000;
   final n = FlutterLocalNotificationsPlugin();
-  await n.cancel(3000000 + (nid - 100000));
+  await n.cancel(3000000 + x);
   for (var i = 0; i < 12; i++) {
-    await n.cancel(1000000 + (nid - 100000) * 12 + i);
+    await n.cancel(7000000 + x * 12 + i);
   }
   S.i.bump();
 }
