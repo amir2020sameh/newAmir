@@ -248,212 +248,26 @@ const storyRefs = <String, List<(int, int, int)>>{
   'محمد ﷺ': [(96, 1, 5), (33, 40, 40), (21, 107, 107)],
 };
 
-const podcastId = '1814935686';
-
-const kMuhammadStory = 'https://archive.org/download/prophets_stories_Nabel-ElAwadde/%D9%82%D8%B5%D8%A9%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%B5%D9%84%D9%91%20%D8%A7%D9%84%D9%84%D9%87%20%D8%B9%D9%84%D9%8A%D9%87%20%D9%88%20%D8%B3%D9%84%D9%85.mp3';
-const podcastPage = 'https://podcasts.apple.com/qa/podcast/%D9%82%D8%B5%D8%B5-%D8%A7%D9%84%D8%A3%D9%86%D8%A8%D9%8A%D8%A7%D8%A1/id1814935686';
-
-int epNo(Map m) => int.tryParse(RegExp(r'الحلقة\s*\((\d+)\)').firstMatch('${m['d']}')?.group(1) ?? '') ?? 999;
-
-Future<List<Map<String, dynamic>>> loadEpisodes() async {
-  final f = File('${(await dataDir()).path}/podcast_$podcastId.json');
-  try {
-    final rs = await (await HttpClient().getUrl(Uri.parse('https://itunes.apple.com/lookup?id=$podcastId&media=podcast&entity=podcastEpisode&limit=200'))).close();
-    if (rs.statusCode == 200) {
-      final j = jsonDecode(await rs.transform(utf8.decoder).join()) as Map;
-      final out = <Map<String, dynamic>>[];
-      for (final r in j['results'] as List) {
-        if (r['episodeUrl'] != null) {
-          out.add({
-            't': '${r['trackName'] ?? ''}',
-            'u': '${r['episodeUrl']}',
-            's': ((r['trackTimeMillis'] ?? 0) as num) ~/ 1000,
-            'd': '${r['description'] ?? r['shortDescription'] ?? ''}',
-            'r': '${r['releaseDate'] ?? ''}',
-          });
-        }
-      }
-      if (out.isNotEmpty) {
-        out.sort((a, b) {
-          final x = epNo(a), y = epNo(b);
-          return x != y ? x.compareTo(y) : '${a['r']}'.compareTo('${b['r']}');
-        });
-        await f.writeAsString(jsonEncode(out));
-        return out;
-      }
-    }
-  } catch (_) {}
-  try {
-    if (await f.exists()) return (jsonDecode(await f.readAsString()) as List).cast<Map<String, dynamic>>();
-  } catch (_) {}
-  return [];
-}
-
-String mmss(int s) => '${(s ~/ 60).toString().padLeft(2, '0')}:${(s % 60).toString().padLeft(2, '0')}';
-
-class StoriesPage extends StatefulWidget {
+class StoriesPage extends StatelessWidget {
   const StoriesPage({super.key});
   @override
-  State<StoriesPage> createState() => _SPG();
-}
-
-class _SPG extends State<StoriesPage> {
-  int tab = 0, cur = -1;
-  final ap = AudioPlayer();
-  List<Map<String, dynamic>> eps = [];
-  bool loading = true, playing = false;
-  Duration pos = Duration.zero, dur = Duration.zero;
-  final subs = <StreamSubscription>[];
-
-  @override
-  void initState() {
-    super.initState();
-    load();
-    subs.add(ap.onPositionChanged.listen((p) {
-      if (mounted) setState(() => pos = p);
-    }));
-    subs.add(ap.onDurationChanged.listen((d) {
-      if (mounted) setState(() => dur = d);
-    }));
-    subs.add(ap.onPlayerComplete.listen((_) {
-      if (!mounted) return;
-      if (cur >= 0 && cur < eps.length - 1) {
-        playAt(cur + 1);
-      } else {
-        setState(() => playing = false);
-      }
-    }));
-  }
-
-  @override
-  void dispose() {
-    for (final s in subs) {
-      s.cancel();
-    }
-    ap.dispose();
-    super.dispose();
-  }
-
-  Future<void> load() async {
-    setState(() => loading = true);
-    final l = await loadEpisodes();
-    l.removeWhere((e) => e['x'] == 1);
-    l.add({
-      't': 'قصة محمد ﷺ — الشيخ نبيل العوضي',
-      'u': kMuhammadStory,
-      's': 0,
-      'd': '',
-      'r': '',
-      'x': 1,
-    });
-    if (mounted) {
-      setState(() {
-        eps = l;
-        loading = false;
-      });
-    }
-  }
-
-  Future<void> playAt(int i) async {
-    setState(() {
-      cur = i;
-      playing = true;
-      pos = Duration.zero;
-      dur = Duration.zero;
-    });
-    try {
-      await ap.play(UrlSource((eps[i]['u'] as String).replaceFirst('http://', 'https://')));
-    } catch (_) {
-      if (mounted) {
-        setState(() => playing = false);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّر تشغيل الحلقة، تأكد من الإنترنت')));
-      }
-    }
-  }
-
-  Future<void> toggle() async {
-    if (cur < 0) return playAt(0);
-    if (playing) {
-      await ap.pause();
-    } else {
-      await ap.resume();
-    }
-    setState(() => playing = !playing);
-  }
-
-  Future<void> seekBy(int s) async {
-    final n = pos + Duration(seconds: s);
-    await ap.seek(n < Duration.zero ? Duration.zero : n);
-  }
-
-  Widget audio(BuildContext c) {
-    return Column(children: [
-      Expanded(
-          child: ListView(padding: const EdgeInsets.all(12), children: [
+  Widget build(BuildContext c) => pg(
+      c,
+      'قصص الأنبياء',
+      ListView(padding: const EdgeInsets.all(12), children: [
         Fx(
             0,
-            G(
-                child: Column(children: [
-              const Text('بودكاست «قصص الأنبياء»', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: gold)),
-              const SizedBox(height: 6),
-              const Text('إعداد وتقديم: د. علي بشير أحمد — Podcast Record\nحكايات الأنبياء كما وردت في القرآن الكريم والسنة النبوية', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, height: 1.8)),
-              const SizedBox(height: 4),
-              const Text('المحتوى ملك لأصحابه، والتطبيق يشغّله عبر الخلاصة العامة للبودكاست', textAlign: TextAlign.center, style: TextStyle(fontSize: 11)),
-              TextButton.icon(onPressed: () => launchUrl(Uri.parse(podcastPage), mode: LaunchMode.externalApplication), icon: const Icon(Icons.open_in_new, size: 18), label: const Text('فتح في Apple Podcasts')),
-            ]))),
-        const SizedBox(height: 10),
-        if (loading) const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator(color: gold))),
-        if (!loading && eps.isEmpty)
-          G(
-              child: Column(children: [
-            const Text('تعذّر تحميل الحلقات.\nيلزم إنترنت، ثم تُحفظ القائمة على جهازك.', textAlign: TextAlign.center),
-            const SizedBox(height: 10),
-            FilledButton.icon(onPressed: load, icon: const Icon(Icons.refresh), label: const Text('إعادة المحاولة')),
-          ])),
-        for (var i = 0; i < eps.length; i++)
-          Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: G(
-                  color: i == cur ? green.withOpacity(.35) : null,
-                  onTap: () => playAt(i),
-                  child: Row(children: [
-                    CircleAvatar(backgroundColor: gold.withOpacity(.2), child: Text('${i + 1}')),
-                    const SizedBox(width: 12),
-                    Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('${eps[i]['t']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-                      if ((eps[i]['s'] as int) > 0) Text(mmss(eps[i]['s'] as int), style: const TextStyle(fontSize: 12, color: gold)),
-                    ])),
-                    Icon(i == cur && playing ? Icons.graphic_eq_rounded : Icons.play_circle_fill_rounded, color: gold, size: 32),
-                  ]))),
-      ])),
-      if (cur >= 0)
-        Padding(
-            padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-            child: G(
-                pad: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text('${eps[cur]['t']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  Slider(
-                      value: dur.inSeconds > 0 ? m.min(pos.inSeconds.toDouble(), dur.inSeconds.toDouble()) : 0,
-                      max: dur.inSeconds > 0 ? dur.inSeconds.toDouble() : 1,
-                      onChanged: (v) => ap.seek(Duration(seconds: v.toInt()))),
-                  Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    Text(mmss(pos.inSeconds), style: const TextStyle(fontSize: 12)),
-                    Row(children: [
-                      IconButton(icon: const Icon(Icons.skip_next_rounded), onPressed: cur > 0 ? () => playAt(cur - 1) : null),
-                      IconButton(icon: const Icon(Icons.forward_10_rounded), onPressed: () => seekBy(10)),
-                      IconButton(iconSize: 44, color: gold, icon: Icon(playing ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded), onPressed: toggle),
-                      IconButton(icon: const Icon(Icons.replay_10_rounded), onPressed: () => seekBy(-10)),
-                      IconButton(icon: const Icon(Icons.skip_previous_rounded), onPressed: cur < eps.length - 1 ? () => playAt(cur + 1) : null),
-                    ]),
-                    Text(mmss(dur.inSeconds), style: const TextStyle(fontSize: 12)),
-                  ]),
-                ]))),
-    ]);
-  }
-
-  Widget read(BuildContext c) => ListView(padding: const EdgeInsets.all(12), children: [
+            Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: G(
+                    color: gold.withOpacity(.18),
+                    onTap: () => Navigator.push(c, MaterialPageRoute(builder: (_) => const SeerahPage())),
+                    child: Row(children: [
+                      const Icon(Icons.auto_stories_rounded, color: gold, size: 34),
+                      const SizedBox(width: 12),
+                      const Expanded(child: Text('السيرة النبوية — قصص سيدنا محمد ﷺ', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: gold))),
+                      Text('${seerah.length}', style: const TextStyle(color: gold, fontSize: 16)),
+                    ])))),
         const Padding(padding: EdgeInsets.only(bottom: 10), child: Text('ملخصات من القرآن الكريم مع الآيات، وللتفصيل اقرأ السور المذكورة', textAlign: TextAlign.center, style: TextStyle(fontSize: 13))),
         for (var i = 0; i < stories.length; i++)
           Fx(
@@ -467,21 +281,6 @@ class _SPG extends State<StoriesPage> {
                         const SizedBox(width: 12),
                         Expanded(child: Text(stories[i].$1, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600))),
                       ])))),
-      ]);
-
-  @override
-  Widget build(BuildContext c) => pg(
-      c,
-      'قصص الأنبياء',
-      Column(children: [
-        Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              ChoiceChip(label: const Text('🎧 استماع'), selected: tab == 0, onSelected: (_) => setState(() => tab = 0)),
-              const SizedBox(width: 10),
-              ChoiceChip(label: const Text('📖 قراءة مع الآيات'), selected: tab == 1, onSelected: (_) => setState(() => tab = 1)),
-            ])),
-        Expanded(child: tab == 0 ? audio(c) : read(c)),
       ]));
 }
 
