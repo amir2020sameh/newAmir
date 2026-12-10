@@ -111,14 +111,44 @@ jobs:
               fi
             done < sounds/links.txt
           fi
+          cat > /tmp/trim_adhan.py <<'TRIMPY'
+          #!/usr/bin/env python3
+          """Remove the spoken website tag at the end of tvquran adhan files. usage: trim.py in.mp3 out.mp3"""
+          import subprocess, re, sys
+          def run(*a): return subprocess.run(a, capture_output=True).stdout.decode('latin1') + subprocess.run(a, capture_output=True).stderr.decode('latin1')
+          def info(f):
+              o = subprocess.run(['ffmpeg','-hide_banner','-i',f], capture_output=True).stderr.decode('latin1')
+              d = re.search(r'Duration: (\d+):(\d+):([\d.]+)', o)
+              return int(d[1])*3600+int(d[2])*60+float(d[3]), ('tvquran' in o.lower())
+          def cut_point(f, d):
+              for nz, md in (('-42dB', 0.3), ('-38dB', 0.25), ('-34dB', 0.2)):
+                  o = subprocess.run(['ffmpeg','-hide_banner','-i',f,'-af',f'silencedetect=noise={nz}:d={md}','-f','null','-'], capture_output=True).stderr.decode('latin1')
+                  st = [float(x) for x in re.findall(r'silence_start: ([\d.]+)', o)]
+                  en = [float(x) for x in re.findall(r'silence_end: ([\d.]+)', o)]
+                  for s, e in zip(st, en):
+                      if d-9.5 <= s <= d-6.3: return (s+e)/2
+              return d-7.0
+          src, dst = sys.argv[1], sys.argv[2]
+          d, tag = info(src)
+          if tag:
+              c = cut_point(src, d)
+              subprocess.run(['ffmpeg','-loglevel','error','-y','-i',src,'-t',f'{c:.2f}','-af',f'afade=t=out:st={max(c-0.6,0):.2f}:d=0.6','-vn','-map_metadata','-1','-ac','1','-b:a','48k',dst], check=True)
+              print(f'trimmed {src}: {d:.1f}s -> {c:.1f}s')
+          else:
+              subprocess.run(['ffmpeg','-loglevel','error','-y','-i',src,'-vn','-map_metadata','-1','-ac','1','-b:a','48k',dst], check=True)
+              print(f'kept {src}: {d:.1f}s')
+          TRIMPY
           if ls sounds/*.mp3 >/dev/null 2>&1; then
             sudo apt-get install -y -qq ffmpeg
             for f in sounds/*.mp3; do
               n=$(basename "$f" .mp3 | tr 'A-Z' 'a-z' | tr -c 'a-z0-9_\n' '_')
-              ffmpeg -loglevel error -y -i "$f" -vn -map_metadata -1 -ac 1 -b:a 48k "assets/sounds/$n.mp3" || cp "$f" "assets/sounds/$n.mp3"
+              python3 /tmp/trim_adhan.py "$f" "assets/sounds/$n.mp3" || cp "$f" "assets/sounds/$n.mp3"
             done
           fi
-          sed -i 's/^flutter:/flutter:\n  assets:\n    - assets\/sounds\/\n    - assets\/data\//' pubspec.yaml
+          mkdir -p assets/alerts
+          sudo apt-get install -y -qq ffmpeg
+          ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=880:duration=0.30" -f lavfi -i "sine=frequency=1175:duration=0.30" -f lavfi -i "sine=frequency=1568:duration=0.30" -f lavfi -i "sine=frequency=1175:duration=0.30" -f lavfi -i "sine=frequency=1568:duration=0.80" -filter_complex "[0][1][2][3][4]concat=n=5:v=0:a=1,afade=t=out:st=1.4:d=0.3,volume=0.9" -ac 1 -b:a 64k assets/alerts/chime.mp3
+          sed -i 's/^flutter:/flutter:\n  assets:\n    - assets\/sounds\/\n    - assets\/alerts\/\n    - assets\/data\//' pubspec.yaml
           mkdir -p assets/fonts
           curl -fsSL -o assets/fonts/Quran.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/amiriquran/AmiriQuran-Regular.ttf || echo "font download failed"
           python3 - <<'PYF'
@@ -155,8 +185,24 @@ jobs:
                                   Alarms.arm(this, call.argument<Int>("id")!!, call.argument<Number>("at")!!.toLong(), call.argument<String>("sound") ?: "")
                                   result.success(true)
                               }
+                              "alert" -> {
+                                  Alarms.arm(
+                                      this,
+                                      call.argument<Int>("id")!!,
+                                      call.argument<Number>("at")!!.toLong(),
+                                      call.argument<String>("sound") ?: "chime",
+                                      call.argument<String>("title") ?: "",
+                                      call.argument<String>("body") ?: "",
+                                      call.argument<String>("pray") ?: ""
+                                  )
+                                  result.success(true)
+                              }
                               "cancel" -> {
                                   Alarms.cancel(this, call.argument<Int>("id")!!)
+                                  result.success(true)
+                              }
+                              "cancelAll" -> {
+                                  Alarms.cancelAll(this)
                                   result.success(true)
                               }
                               "oem" -> {
@@ -219,23 +265,42 @@ jobs:
           import android.os.PowerManager
 
           object Alarms {
+              private const val SEP = "\u001f"
+
               private fun prefs(c: Context) = c.getSharedPreferences("adhan_alarms", Context.MODE_PRIVATE)
 
-              private fun pi(c: Context, id: Int, sound: String): PendingIntent =
-                  PendingIntent.getBroadcast(c, id, Intent(c, AdhanReceiver::class.java).putExtra("sound", sound),
-                      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+              private fun pi(c: Context, id: Int, sound: String = "", title: String = "", body: String = "", pray: String = ""): PendingIntent =
+                  PendingIntent.getBroadcast(
+                      c, id,
+                      Intent(c, AdhanReceiver::class.java)
+                          .putExtra("id", id).putExtra("sound", sound).putExtra("title", title).putExtra("body", body).putExtra("pray", pray),
+                      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                  )
 
-              fun arm(c: Context, id: Int, at: Long, sound: String) {
+              fun arm(c: Context, id: Int, at: Long, sound: String, title: String = "", body: String = "", pray: String = "") {
                   val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
                   val launch = c.packageManager.getLaunchIntentForPackage(c.packageName) ?: Intent(c, MainActivity::class.java)
                   val show = PendingIntent.getActivity(c, 0, launch, PendingIntent.FLAG_IMMUTABLE)
-                  am.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pi(c, id, sound))
-                  prefs(c).edit().putString("a" + id.toString(), at.toString() + "|" + sound).apply()
+                  am.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pi(c, id, sound, title, body, pray))
+                  prefs(c).edit().putString("a" + id.toString(), listOf(at.toString(), sound, title, body, pray).joinToString(SEP)).apply()
               }
 
               fun cancel(c: Context, id: Int) {
                   val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-                  am.cancel(pi(c, id, ""))
+                  am.cancel(pi(c, id))
+                  prefs(c).edit().remove("a" + id.toString()).apply()
+              }
+
+              fun cancelAll(c: Context) {
+                  for (k in prefs(c).all.keys.toList()) {
+                      if (!k.startsWith("a")) continue
+                      val id = k.substring(1).toIntOrNull() ?: continue
+                      cancel(c, id)
+                  }
+                  prefs(c).edit().clear().apply()
+              }
+
+              fun forget(c: Context, id: Int) {
                   prefs(c).edit().remove("a" + id.toString()).apply()
               }
 
@@ -243,11 +308,18 @@ jobs:
                   val now = System.currentTimeMillis()
                   for ((k, v) in prefs(c).all) {
                       val s = v as? String ?: continue
-                      val i = s.indexOf('|')
-                      if (i < 0 || !k.startsWith("a")) continue
-                      val at = s.substring(0, i).toLongOrNull() ?: continue
+                      if (!k.startsWith("a")) continue
                       val id = k.substring(1).toIntOrNull() ?: continue
-                      if (at > now) arm(c, id, at, s.substring(i + 1))
+                      val p: List<String>
+                      if (s.contains(SEP)) {
+                          p = s.split(SEP)
+                      } else {
+                          val i = s.indexOf('|')
+                          if (i < 0) continue
+                          p = listOf(s.substring(0, i), s.substring(i + 1))
+                      }
+                      val at = p[0].toLongOrNull() ?: continue
+                      if (at > now) arm(c, id, at, p.getOrElse(1) { "" }, p.getOrElse(2) { "" }, p.getOrElse(3) { "" }, p.getOrElse(4) { "" })
                   }
               }
           }
@@ -258,8 +330,41 @@ jobs:
                       Alarms.rearm(c)
                       return
                   }
-                  val s = Intent(c, AdhanService::class.java).putExtra("sound", i.getStringExtra("sound") ?: "")
+                  val id = i.getIntExtra("id", 0)
+                  if (id != 0) Alarms.forget(c, id)
+                  val s = Intent(c, AdhanService::class.java)
+                      .putExtra("id", id)
+                      .putExtra("sound", i.getStringExtra("sound") ?: "")
+                      .putExtra("title", i.getStringExtra("title") ?: "")
+                      .putExtra("body", i.getStringExtra("body") ?: "")
+                      .putExtra("pray", i.getStringExtra("pray") ?: "")
                   if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(s) else c.startService(s)
+              }
+          }
+
+          // زر "صليت" في تنبيه التذكير: يسجّل الصلاة ويلغي باقي التذكيرات بدون فتح التطبيق
+          class PrayedReceiver : BroadcastReceiver() {
+              override fun onReceive(c: Context, i: Intent) {
+                  val p = (i.getStringExtra("pray") ?: "").split("|")
+                  val k = if (p.size >= 2) p[1].toIntOrNull() else null
+                  if (k != null) {
+                      val sp = c.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                      val key = "flutter.pray_" + p[0]
+                      val cur = try {
+                          sp.getLong(key, 0L)
+                      } catch (e: Exception) {
+                          0L
+                      }
+                      sp.edit().putLong(key, cur or (1L shl k)).apply()
+                      if (p.size >= 3) {
+                          for (x in p[2].split(",")) {
+                              val id = x.toIntOrNull() ?: continue
+                              Alarms.cancel(c, id)
+                          }
+                      }
+                  }
+                  val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                  nm.cancel(i.getIntExtra("nid", 0))
               }
           }
 
@@ -269,19 +374,113 @@ jobs:
 
               override fun onBind(intent: Intent?): IBinder? = null
 
+              private fun attrs(): AudioAttributes =
+                  AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
+
+              @Suppress("DEPRECATION")
+              private fun ver(): Int = try {
+                  packageManager.getPackageInfo(packageName, 0).versionCode
+              } catch (e: Exception) {
+                  0
+              }
+
+              @Suppress("DEPRECATION")
+              private fun postAlert(nm: NotificationManager, id: Int, title: String, body: String, pray: String) {
+                  val ch = "alerts_v1"
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      val c = NotificationChannel(ch, "تنبيهات الصلاة والتذكيرات", NotificationManager.IMPORTANCE_HIGH)
+                      c.setSound(null, null)
+                      c.enableVibration(true)
+                      nm.createNotificationChannel(c)
+                  }
+                  val launch = packageManager.getLaunchIntentForPackage(packageName) ?: Intent(this, MainActivity::class.java)
+                  val content = PendingIntent.getActivity(this, id, launch, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                  val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, ch) else Notification.Builder(this)
+                  b.setSmallIcon(android.R.drawable.ic_popup_reminder)
+                      .setContentTitle(title)
+                      .setContentText(body)
+                      .setStyle(Notification.BigTextStyle().bigText(body))
+                      .setAutoCancel(true)
+                      .setContentIntent(content)
+                  if (pray.isNotEmpty()) {
+                      val act = PendingIntent.getBroadcast(
+                          this, id,
+                          Intent(this, PrayedReceiver::class.java).putExtra("pray", pray).putExtra("nid", id),
+                          PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                      )
+                      b.addAction(android.R.drawable.ic_menu_agenda, "صليت ✅", act)
+                  }
+                  nm.notify(id, b.build())
+              }
+
+              private fun play(sound: String, alert: Boolean) {
+                  val p = MediaPlayer()
+                  try {
+                      p.setAudioAttributes(attrs())
+                      try {
+                          if (sound.startsWith("file:")) {
+                              p.setDataSource(sound.substring(5))
+                          } else {
+                              val dir = if (alert) "alerts" else "sounds"
+                              val f = java.io.File(cacheDir, ver().toString() + "_" + dir + "_" + sound + ".mp3")
+                              if (!f.exists()) {
+                                  assets.open("flutter_assets/assets/" + dir + "/" + sound + ".mp3").use { inp -> f.outputStream().use { out -> inp.copyTo(out) } }
+                              }
+                              p.setDataSource(f.absolutePath)
+                          }
+                          p.prepare()
+                      } catch (e: Exception) {
+                          p.reset()
+                          p.setAudioAttributes(attrs())
+                          p.setDataSource(this, RingtoneManager.getDefaultUri(if (alert) RingtoneManager.TYPE_NOTIFICATION else RingtoneManager.TYPE_ALARM))
+                          p.prepare()
+                      }
+                      p.setOnCompletionListener { stopSelf() }
+                      p.setOnErrorListener { _, _, _ ->
+                          stopSelf()
+                          true
+                      }
+                      try {
+                          mp?.release()
+                      } catch (e: Exception) {
+                      }
+                      p.start()
+                      mp = p
+                  } catch (e: Exception) {
+                      stopSelf()
+                  }
+              }
+
               override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
                   if (intent?.action == "STOP") {
                       stopSelf()
                       return START_NOT_STICKY
                   }
+                  val title = intent?.getStringExtra("title") ?: ""
+                  val body = intent?.getStringExtra("body") ?: ""
+                  val pray = intent?.getStringExtra("pray") ?: ""
+                  val nid = intent?.getIntExtra("id", 0) ?: 0
+                  val alert = title.isNotEmpty()
+
                   val ch = "adhan_play"
                   val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                   if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(ch, "Adhan playback", NotificationManager.IMPORTANCE_LOW))
                   val stop = PendingIntent.getService(this, 1, Intent(this, AdhanService::class.java).setAction("STOP"), PendingIntent.FLAG_IMMUTABLE)
                   val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, ch) else Notification.Builder(this)
-                  val n = b.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle("الأذان").setContentText("اضغط لإيقاف الأذان").setContentIntent(stop).setOngoing(true).build()
+                  val n = b.setSmallIcon(android.R.drawable.ic_media_play)
+                      .setContentTitle(if (alert) title else "الأذان")
+                      .setContentText(if (alert) body else "اضغط لإيقاف الأذان")
+                      .setContentIntent(stop)
+                      .setOngoing(true)
+                      .build()
                   if (Build.VERSION.SDK_INT >= 29) startForeground(77, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) else startForeground(77, n)
 
+                  if (alert) {
+                      try {
+                          postAlert(nm, nid, title, body, pray)
+                      } catch (e: Exception) {
+                      }
+                  }
                   try {
                       val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
                       wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "muslim:adhan")
@@ -295,38 +494,7 @@ jobs:
                       }
                   } catch (e: Exception) {
                   }
-
-                  val sound = intent?.getStringExtra("sound") ?: ""
-                  val p = MediaPlayer()
-                  try {
-                      p.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                      try {
-                          if (sound.startsWith("file:")) {
-                              p.setDataSource(sound.substring(5))
-                          } else {
-                              val f = java.io.File(cacheDir, sound + ".mp3")
-                              if (!f.exists()) {
-                                  assets.open("flutter_assets/assets/sounds/" + sound + ".mp3").use { inp -> f.outputStream().use { out -> inp.copyTo(out) } }
-                              }
-                              p.setDataSource(f.absolutePath)
-                          }
-                          p.prepare()
-                      } catch (e: Exception) {
-                          p.reset()
-                          p.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                          p.setDataSource(this, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM))
-                          p.prepare()
-                      }
-                      p.setOnCompletionListener { stopSelf() }
-                      p.setOnErrorListener { _, _, _ ->
-                          stopSelf()
-                          true
-                      }
-                      p.start()
-                      mp = p
-                  } catch (e: Exception) {
-                      stopSelf()
-                  }
+                  play(if (alert) "chime" else (intent?.getStringExtra("sound") ?: ""), alert)
                   return START_NOT_STICKY
               }
 
@@ -395,6 +563,7 @@ jobs:
                  '<intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/>'
                  '<action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>'
                  '<service android:name=".AdhanService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>'
+                 '<receiver android:name=".PrayedReceiver" android:exported="false"/>'
                  '<receiver android:name=".AdhanReceiver" android:exported="false"><intent-filter>'
                  '<action android:name="android.intent.action.BOOT_COMPLETED"/>'
                  '<action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter></receiver>')
