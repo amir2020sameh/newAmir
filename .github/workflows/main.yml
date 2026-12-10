@@ -111,32 +111,84 @@ jobs:
               fi
             done < sounds/links.txt
           fi
+          pip install -q numpy scipy || echo "numpy/scipy unavailable: using metadata fallback"
           cat > /tmp/trim_adhan.py <<'TRIMPY'
           #!/usr/bin/env python3
-          """Remove the spoken website tag at the end of tvquran adhan files. usage: trim.py in.mp3 out.mp3"""
-          import subprocess, re, sys
-          def run(*a): return subprocess.run(a, capture_output=True).stdout.decode('latin1') + subprocess.run(a, capture_output=True).stderr.decode('latin1')
-          def info(f):
-              o = subprocess.run(['ffmpeg','-hide_banner','-i',f], capture_output=True).stderr.decode('latin1')
+          """Cut the spoken website tag from the end of adhan files.
+          Detection 1 (robust): audio fingerprint of the tvquran tag, taken from the reference file at build time.
+          Detection 2 (fallback): tvquran in the file metadata -> cut the last ~7s at the silence before the tag.
+          usage: trim_adhan.py in.mp3 out.mp3"""
+          import subprocess, re, sys, os
+          try:
+              import numpy as np
+              from scipy.signal import fftconvolve
+          except Exception:
+              np = None
+          SR = 8000
+          REF = '/tmp/athan/Sounds/Athan Mishary Alafasi.mp3'
+
+          def probe(f):
+              o = subprocess.run(['ffmpeg', '-hide_banner', '-i', f], capture_output=True).stderr.decode('latin1')
               d = re.search(r'Duration: (\d+):(\d+):([\d.]+)', o)
-              return int(d[1])*3600+int(d[2])*60+float(d[3]), ('tvquran' in o.lower())
-          def cut_point(f, d):
+              return int(d[1]) * 3600 + int(d[2]) * 60 + float(d[3]), ('tvquran' in o.lower())
+
+          def pcm(f, start=0.0):
+              raw = subprocess.run(['ffmpeg', '-v', 'quiet', '-ss', f'{start:.2f}', '-i', f, '-vn', '-ac', '1', '-ar', str(SR), '-f', 's16le', '-'], capture_output=True).stdout
+              return np.frombuffer(raw, dtype=np.int16).astype(float) / 32768
+
+          _ref = None
+          def ref():
+              global _ref
+              if _ref is None:
+                  _ref = False
+                  if np is not None and os.path.exists(REF):
+                      d, _ = probe(REF)
+                      x = pcm(REF, max(0, d - 12))
+                      r = x[-int(6.5 * SR):-int(1.0 * SR)]
+                      r = r - r.mean()
+                      _ref = (r / (np.linalg.norm(r) + 1e-9), 6.5)
+              return _ref
+
+          def fingerprint_cut(f, d):
+              r = ref()
+              if not r: return None
+              t, lead = r
+              start = max(0, d - 45)
+              x = pcm(f, start)
+              if len(x) < len(t): return None
+              c = fftconvolve(x, t[::-1], mode='valid')
+              e = np.sqrt(fftconvolve(x ** 2, np.ones(len(t)), mode='valid')) + 1e-9
+              rr = np.abs(c / e)
+              i = int(np.argmax(rr))
+              if rr[i] < 0.6: return None
+              return start + i / SR - 0.3          # match start (tag content) minus a margin: lands in the gap before the tag
+
+          def silence_cut(f, d):
               for nz, md in (('-42dB', 0.3), ('-38dB', 0.25), ('-34dB', 0.2)):
-                  o = subprocess.run(['ffmpeg','-hide_banner','-i',f,'-af',f'silencedetect=noise={nz}:d={md}','-f','null','-'], capture_output=True).stderr.decode('latin1')
+                  o = subprocess.run(['ffmpeg', '-hide_banner', '-i', f, '-af', f'silencedetect=noise={nz}:d={md}', '-f', 'null', '-'], capture_output=True).stderr.decode('latin1')
                   st = [float(x) for x in re.findall(r'silence_start: ([\d.]+)', o)]
                   en = [float(x) for x in re.findall(r'silence_end: ([\d.]+)', o)]
                   for s, e in zip(st, en):
-                      if d-9.5 <= s <= d-6.3: return (s+e)/2
-              return d-7.0
+                      if d - 9.5 <= s <= d - 6.3: return (s + e) / 2
+              return d - 7.0
+
           src, dst = sys.argv[1], sys.argv[2]
-          d, tag = info(src)
-          if tag:
-              c = cut_point(src, d)
-              subprocess.run(['ffmpeg','-loglevel','error','-y','-i',src,'-t',f'{c:.2f}','-af',f'afade=t=out:st={max(c-0.6,0):.2f}:d=0.6','-vn','-map_metadata','-1','-ac','1','-b:a','48k',dst], check=True)
-              print(f'trimmed {src}: {d:.1f}s -> {c:.1f}s')
+          d, tag = probe(src)
+          cut = None
+          try:
+              cut = fingerprint_cut(src, d)
+          except Exception as ex:
+              print('fingerprint failed:', ex)
+          how = 'fingerprint'
+          if cut is None and tag:
+              cut, how = silence_cut(src, d), 'metadata'
+          args = ['ffmpeg', '-loglevel', 'error', '-y', '-i', src, '-vn', '-map_metadata', '-1', '-ac', '1', '-b:a', '48k']
+          if cut is not None:
+              args += ['-t', f'{cut:.2f}', '-af', f'afade=t=out:st={max(cut - 0.5, 0):.2f}:d=0.5']
+              print(f'trimmed ({how}) {os.path.basename(src)}: {d:.1f}s -> {cut:.1f}s')
           else:
-              subprocess.run(['ffmpeg','-loglevel','error','-y','-i',src,'-vn','-map_metadata','-1','-ac','1','-b:a','48k',dst], check=True)
-              print(f'kept {src}: {d:.1f}s')
+              print(f'kept {os.path.basename(src)}: {d:.1f}s')
+          subprocess.run(args + [dst], check=True)
           TRIMPY
           if ls sounds/*.mp3 >/dev/null 2>&1; then
             sudo apt-get install -y -qq ffmpeg
