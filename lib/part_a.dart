@@ -278,16 +278,16 @@ const reciters = <String, String>{
   'ياسر الدوسري': 'Yasser_Ad-Dussary_128kbps',
 };
 
-final _diacritics = RegExp(r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]');
+final _mqDia = RegExp(r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]');
 
 // كلمات الآية (من غير رمز نهاية الآية)
-List<String> verseWords(int s, int v) => quran.getVerse(s, v).trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+List<String> mqWords(int s, int v) => quran.getVerse(s, v).trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
 
 // نهاية كل كلمة كنسبة من زمن الآية (حسب عدد الحروف، والكلمة الأخيرة تُمدّ غالبًا)
-List<double> wordEnds(List<String> w) {
+List<double> mqEnds(List<String> w) {
   if (w.isEmpty) return const [];
   final ws = <double>[
-    for (var i = 0; i < w.length; i++) (w[i].replaceAll(_diacritics, '').length + 1.0) + (i == w.length - 1 ? 1.5 : 0),
+    for (var i = 0; i < w.length; i++) (w[i].replaceAll(_mqDia, '').length + 1.0) + (i == w.length - 1 ? 1.5 : 0),
   ];
   final total = ws.fold(0.0, (a, b) => a + b);
   var acc = 0.0;
@@ -325,7 +325,7 @@ class _MPS extends State<MushafPage> {
   }
 
   void startVerse(int s, int v) {
-    cum = wordEnds(verseWords(s, v));
+    cum = mqEnds(mqWords(s, v));
     adur = Duration.zero;
     hl.value = (s, v, 0);
   }
@@ -432,7 +432,7 @@ class _MPS extends State<MushafPage> {
         final plain = quran.getVerse(s, v), full = quran.getVerse(s, v, verseEndSymbol: true);
         final tail = full.startsWith(plain) ? full.substring(plain.length) : ' ';
         final act = h.$1 == s && h.$2 == v;
-        final ws = verseWords(s, v);
+        final ws = mqWords(s, v);
         for (var i = 0; i < ws.length; i++) {
           final on = act && h.$3 == i;
           spans.add(TextSpan(text: ws[i], style: on ? TextStyle(backgroundColor: wordBg, color: dark ? Colors.white : Colors.black) : (act ? TextStyle(backgroundColor: verseBg) : null)));
