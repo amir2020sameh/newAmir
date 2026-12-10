@@ -17,6 +17,26 @@ int dayIdx(DateTime d) => DateTime.utc(d.year, d.month, d.day).difference(DateTi
   return (d, mo, y);
 }
 
+String fmtT(DateTime d) => '${d.hour % 12 == 0 ? 12 : d.hour % 12}:${d.minute.toString().padLeft(2, '0')} ${d.hour >= 12 ? 'م' : 'ص'}';
+
+final _diacritics = RegExp(r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]');
+
+// كلمات الآية (من غير رمز نهاية الآية)
+List<String> verseWords(int s, int v) => quran.getVerse(s, v).trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+
+// نهاية كل كلمة كنسبة من زمن الآية (حسب عدد الحروف، والكلمة الأخيرة تُمدّ غالبًا)
+List<double> wordEnds(List<String> w) {
+  if (w.isEmpty) return const [];
+  final ws = <double>[
+    for (var i = 0; i < w.length; i++) (w[i].replaceAll(_diacritics, '').length + 1.0) + (i == w.length - 1 ? 1.5 : 0),
+  ];
+  final total = ws.fold(0.0, (a, b) => a + b);
+  var acc = 0.0;
+  return [
+    for (final x in ws) acc += x / total,
+  ];
+}
+
 String fmtNum(double v) => v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(2);
 
 // ================= الصيام =================
