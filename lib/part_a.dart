@@ -291,16 +291,51 @@ class _MPS extends State<MushafPage> {
   late int cur = widget.page;
   bool playing = false;
   int run = 0;
+  // الآية والكلمة اللي بتتقرأ دلوقتي: (سورة، آية، رقم الكلمة)
+  final hl = ValueNotifier<(int, int, int)>((0, 0, -1));
+  Duration adur = Duration.zero;
+  List<double> cum = const [];
+  final subs = <StreamSubscription>[];
+  final fit = <String, double>{};
 
   @override
   void initState() {
     super.initState();
     S.i.p.setInt('lastPage', cur);
+    subs.add(ap.onDurationChanged.listen((d) => adur = d));
+    subs.add(ap.onPositionChanged.listen(onPos));
+  }
+
+  void startVerse(int s, int v) {
+    cum = wordEnds(verseWords(s, v));
+    adur = Duration.zero;
+    hl.value = (s, v, 0);
+  }
+
+  void clearHl() {
+    cum = const [];
+    hl.value = (0, 0, -1);
+  }
+
+  // تقدير الكلمة الحالية من موضع الصوت ومدة الآية، موزّعة بحسب عدد حروف كل كلمة
+  void onPos(Duration p) {
+    if (cum.isEmpty || adur.inMilliseconds <= 0) return;
+    final d = adur.inMilliseconds;
+    final lead = d > 2500 ? 150 : 40, tail = d > 2500 ? 300 : 80;
+    final f = ((p.inMilliseconds - lead) / (d - lead - tail)).clamp(0.0, 0.9999);
+    var i = cum.indexWhere((e) => f < e);
+    if (i < 0) i = cum.length - 1;
+    final h = hl.value;
+    if (h.$3 != i && h.$1 != 0) hl.value = (h.$1, h.$2, i);
   }
 
   @override
   void dispose() {
     run++;
+    for (final x in subs) {
+      x.cancel();
+    }
+    hl.dispose();
     ap.dispose();
     pc.dispose();
     super.dispose();
@@ -313,6 +348,7 @@ class _MPS extends State<MushafPage> {
     if (playing) {
       run++;
       await ap.stop();
+      clearHl();
       setState(() => playing = false);
       return;
     }
@@ -325,6 +361,7 @@ class _MPS extends State<MushafPage> {
           final s = d['surah'] as int, a = d['start'] as int, b = d['end'] as int;
           for (var v = a; v <= b; v++) {
             if (my != run) return;
+            startVerse(s, v);
             await ap.play(UrlSource(url(s, v)));
             await ap.onPlayerComplete.first.timeout(const Duration(minutes: 3));
           }
@@ -338,7 +375,10 @@ class _MPS extends State<MushafPage> {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذّر تشغيل الصوت، تأكد من الإنترنت')));
       }
     }
-    if (mounted && my == run) setState(() => playing = false);
+    if (mounted && my == run) {
+      clearHl();
+      setState(() => playing = false);
+    }
   }
 
   Future<void> pickReciter() async {
@@ -358,31 +398,48 @@ class _MPS extends State<MushafPage> {
 
   TextStyle st(double f) => TextStyle(fontFamily: 'QuranFont', fontSize: f, height: 1.9, color: dk(context) ? Colors.white : const Color(0xFF1B1B1B));
 
-  Widget one(int pg) {
+  Widget one(int pg) => ValueListenableBuilder<(int, int, int)>(valueListenable: hl, builder: (_, h, __) => page(pg, h));
+
+  Widget page(int pg, (int, int, int) h) {
     final spans = <InlineSpan>[];
+    final dark = dk(context);
+    final verseBg = gold.withOpacity(.10), wordBg = gold.withOpacity(.55);
     for (final d in quran.getPageData(pg)) {
       final s = d['surah'] as int, a = d['start'] as int, b = d['end'] as int;
       if (a == 1) {
         spans.add(TextSpan(text: 'سُورَةُ ${quran.getSurahNameArabic(s)}\n', style: const TextStyle(color: gold, fontWeight: FontWeight.bold)));
         if (s != 1 && s != 9) spans.add(const TextSpan(text: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ\n'));
       }
-      final sb = StringBuffer();
       for (var v = a; v <= b; v++) {
-        sb.write('${quran.getVerse(s, v, verseEndSymbol: true)} ');
+        final plain = quran.getVerse(s, v), full = quran.getVerse(s, v, verseEndSymbol: true);
+        final tail = full.startsWith(plain) ? full.substring(plain.length) : ' ';
+        final act = h.$1 == s && h.$2 == v;
+        final ws = verseWords(s, v);
+        for (var i = 0; i < ws.length; i++) {
+          final on = act && h.$3 == i;
+          spans.add(TextSpan(text: ws[i], style: on ? TextStyle(backgroundColor: wordBg, color: dark ? Colors.white : Colors.black) : (act ? TextStyle(backgroundColor: verseBg) : null)));
+          if (i < ws.length - 1) spans.add(TextSpan(text: ' ', style: act ? TextStyle(backgroundColor: verseBg) : null));
+        }
+        spans.add(TextSpan(text: '$tail '));
       }
-      spans.add(TextSpan(text: sb.toString()));
     }
     return LayoutBuilder(builder: (c, bc) {
-      final w = bc.maxWidth - 52, h = bc.maxHeight - 76;
-      var lo = 12.0, hi = 42.0;
-      for (var i = 0; i < 9; i++) {
-        final mid = (lo + hi) / 2;
-        final tp = TextPainter(text: TextSpan(style: st(mid), children: spans), textDirection: TextDirection.rtl, textAlign: TextAlign.justify)..layout(maxWidth: w);
-        if (tp.height <= h) {
-          lo = mid;
-        } else {
-          hi = mid;
+      final w = bc.maxWidth - 52, hh = bc.maxHeight - 76;
+      final key = '$pg|${w.round()}|${hh.round()}';
+      var lo = fit[key] ?? 0;
+      if (lo == 0) {
+        lo = 12.0;
+        var hi = 42.0;
+        for (var i = 0; i < 9; i++) {
+          final mid = (lo + hi) / 2;
+          final tp = TextPainter(text: TextSpan(style: st(mid), children: spans), textDirection: TextDirection.rtl, textAlign: TextAlign.justify)..layout(maxWidth: w);
+          if (tp.height <= hh) {
+            lo = mid;
+          } else {
+            hi = mid;
+          }
         }
+        fit[key] = lo;
       }
       return Padding(
           padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
