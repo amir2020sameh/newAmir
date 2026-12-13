@@ -91,7 +91,7 @@ jobs:
           cp -r lib /tmp/lib_src
           flutter create . --platforms android --project-name muslim_app --org com.muslim
           cp -r /tmp/lib_src/. lib/
-          flutter pub add adhan geolocator shared_preferences flutter_compass quran timezone audioplayers file_picker:^8.1.2 path_provider permission_handler url_launcher flutter_local_notifications:17.2.4
+          flutter pub add adhan geolocator shared_preferences flutter_compass quran timezone audioplayers file_picker:^8.1.2 path_provider permission_handler url_launcher flutter_local_notifications:17.2.4 speech_to_text:^7.0.0
           flutter pub add --dev flutter_launcher_icons
           mkdir -p assets/sounds assets/data android/app/src/main/res/raw
           cat > android/app/src/main/res/raw/keep.xml <<'K'
@@ -609,7 +609,12 @@ jobs:
           import os, re
           m = 'android/app/src/main/AndroidManifest.xml'
           t = open(m, encoding='utf-8').read()
-          perm = ''.join('<uses-permission android:name="android.permission.%s"/>' % p for p in ['ACCESS_FINE_LOCATION', 'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED', 'VIBRATE', 'INTERNET', 'WAKE_LOCK', 'SCHEDULE_EXACT_ALARM', 'USE_EXACT_ALARM', 'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_MEDIA_PLAYBACK'])
+          perm = ''.join('<uses-permission android:name="android.permission.%s"/>' % p for p in ['ACCESS_FINE_LOCATION', 'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED', 'VIBRATE', 'INTERNET', 'WAKE_LOCK', 'SCHEDULE_EXACT_ALARM', 'USE_EXACT_ALARM', 'REQUEST_IGNORE_BATTERY_OPTIMIZATIONS', 'FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'RECORD_AUDIO'])
+          q = '<intent><action android:name="android.speech.RecognitionService"/></intent>'
+          if '<queries>' in t:
+              t = t.replace('<queries>', '<queries>' + q, 1)
+          else:
+              perm += '<queries>' + q + '</queries>'
           rec = ('<receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>'
                  '<receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">'
                  '<intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/>'
@@ -738,7 +743,7 @@ jobs:
           cp -r lib /tmp/lib_src
           flutter create . --platforms ios --project-name muslim_app --org com.muslim
           cp -r /tmp/lib_src/. lib/
-          flutter pub add adhan geolocator shared_preferences flutter_compass quran timezone audioplayers file_picker:^8.1.2 path_provider permission_handler url_launcher flutter_local_notifications:17.2.4
+          flutter pub add adhan geolocator shared_preferences flutter_compass quran timezone audioplayers file_picker:^8.1.2 path_provider permission_handler url_launcher flutter_local_notifications:17.2.4 speech_to_text:^7.0.0
           mkdir -p assets/data
           python3 - <<'PYA'
           s = open('pubspec.yaml').read()
@@ -757,6 +762,8 @@ jobs:
               print('quran font added')
           PYF
           /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string 'We need your location to calculate prayer times and Qibla direction'" ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'Microphone is used to listen to your Quran recitation'" ios/Runner/Info.plist || true
+          /usr/libexec/PlistBuddy -c "Add :NSSpeechRecognitionUsageDescription string 'Speech recognition checks your Quran recitation against the text'" ios/Runner/Info.plist || true
           /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName Muslim" ios/Runner/Info.plist || true
           flutter build ios --release --no-codesign --build-number=${{ github.run_number }} --build-name=1.0.${{ github.run_number }} --dart-define=BUILD=${{ github.run_number }} --dart-define=REPO=${{ github.repository }}
           mkdir -p Payload
